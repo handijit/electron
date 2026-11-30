@@ -114,6 +114,31 @@ startApp({
 uncaught-error capture → `ready` → protocol handler, permission guards, theme, IPC handlers →
 `beforeWindow` → window. Every piece is exported on its own as well.
 
+### A framed document with its own policy
+
+The app's policy keeps `style-src 'self'` and `frame-src 'none'`, and an `about:srcdoc` frame inherits it,
+so untrusted HTML with inline styles (an e-mail) cannot be shown styled that way. Ship a document in the
+renderer build instead, give it its own policy and allow framing exactly that one path:
+
+```ts
+startApp({
+  // …
+  contentSecurityPolicy: {
+    scriptHashes: [THEME_BOOT_SCRIPT_HASH],
+    frameSrc: ["app://bundle/mail-frame.html"],
+  },
+  documentPolicies: {
+    "/mail-frame.html":
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'",
+  },
+});
+```
+
+The renderer loads `app://bundle/mail-frame.html` in a sandboxed frame (`allow-same-origin`, no
+`allow-scripts`) and writes the sanitized HTML into it: the frame's own policy, not the app's,
+applies to it, and still no script runs. Only an existing file matches a `documentPolicies` path; a
+missing one is a 404, never the app's `index.html`.
+
 ### 3. preload
 
 ```ts
@@ -386,7 +411,8 @@ tokens; `useUpdate()` gives a program with its own design the same state.
   with credentials. Default: none.
 - **Permissions:** denied unless listed and asked by the app's own page; device access denied.
 - **`app://`:** `GET`/`HEAD` only, one host, the path checked after decoding, a missing asset is
-  a 404, every response carries the CSP and `nosniff`.
+  a 404, every response carries the CSP (a `documentPolicies` file its own) and `nosniff`.
+- **Frames:** none (`frame-src 'none'`) unless `contentSecurityPolicy.frameSrc` names documents.
 - **IPC:** sender frame → input schema → handler → output schema, in that order; a throwing
   handler reaches the renderer as `[HANDLER_FAILED] <channel>` only; events are validated and go
   only to the app's pages. No generic `invoke(channel)` gate exists.

@@ -70,6 +70,11 @@ type StartAppOptions<C extends Contract, L> = {
   window: Omit<SecureWindowOptions, "policy" | "onLoadError">;
   /** Content-Security-Policy additions: API origins, the theme boot script hash. */
   contentSecurityPolicy?: Omit<ContentSecurityPolicyOptions, "devServerUrl">;
+  /**
+   * Files of the renderer build served with their own policy, by path (`registerAppProtocol`): a document the app
+   * frames (allow it with `contentSecurityPolicy.frameSrc`).
+   */
+  documentPolicies?: Readonly<Record<string, string>>;
   /** Hosts whose `https://` links open in the system browser. Default: none. */
   externalHosts?: readonly string[] | "any-https";
   /** Permissions the app's own pages may use. Default: none. */
@@ -119,6 +124,7 @@ const startApp = async <C extends Contract, L = never>({
   rendererRoot,
   window: windowOptions,
   contentSecurityPolicy = {},
+  documentPolicies,
   externalHosts,
   permissions,
   log,
@@ -185,6 +191,7 @@ const startApp = async <C extends Contract, L = never>({
   registerAppProtocol({
     root: rendererRoot,
     contentSecurityPolicy: buildContentSecurityPolicy(contentSecurityPolicy),
+    documentPolicies,
   });
   installSessionGuards(
     windowOptions.webPreferences?.session ?? session.defaultSession,

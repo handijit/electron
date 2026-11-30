@@ -9,6 +9,12 @@ type ContentSecurityPolicyOptions = {
   fontSrc?: readonly string[];
   /** Extra media sources. `'self'` is always allowed. */
   mediaSrc?: readonly string[];
+  /**
+   * The only documents the app may frame (`app://bundle/mail-frame.html`): a source may name one path, so nothing
+   * else is allowed. Default: none (`frame-src 'none'`). Give such a document its own policy with
+   * `documentPolicies` of `registerAppProtocol` / `startApp`.
+   */
+  frameSrc?: readonly string[];
   /** The Vite dev server origin. Set only in development: it relaxes the policy for HMR. */
   devServerUrl?: string;
 };
@@ -40,12 +46,14 @@ const buildContentSecurityPolicy = ({
   imgSrc = [],
   fontSrc = [],
   mediaSrc = [],
+  frameSrc = [],
   devServerUrl,
 }: ContentSecurityPolicyOptions = {}): string => {
   assertSources("connectSrc", connectSrc);
   assertSources("imgSrc", imgSrc);
   assertSources("fontSrc", fontSrc);
   assertSources("mediaSrc", mediaSrc);
+  assertSources("frameSrc", frameSrc);
   for (const hash of scriptHashes) {
     if (!HASH_PATTERN.test(hash)) {
       throw new TypeError(
@@ -74,7 +82,7 @@ const buildContentSecurityPolicy = ({
     ["media-src", ["'self'", ...mediaSrc]],
     ["connect-src", ["'self'", ...devSocket, ...connectSrc]],
     ["object-src", ["'none'"]],
-    ["frame-src", ["'none'"]],
+    ["frame-src", frameSrc.length > 0 ? frameSrc : ["'none'"]],
     ["worker-src", ["'self'"]],
     ["base-uri", ["'self'"]],
     ["form-action", ["'none'"]],

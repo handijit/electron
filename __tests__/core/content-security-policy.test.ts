@@ -41,6 +41,19 @@ describe("buildContentSecurityPolicy", () => {
     expect(policy).not.toContain("unsafe-inline");
   });
 
+  test("should allow framing only the given documents", () => {
+    expect(
+      buildContentSecurityPolicy({
+        frameSrc: ["app://bundle/mail-frame.html"],
+      })
+    ).toContain("frame-src app://bundle/mail-frame.html;");
+    expect(() =>
+      buildContentSecurityPolicy({
+        frameSrc: ["app://bundle/a.html; script-src *"],
+      })
+    ).toThrow(TypeError);
+  });
+
   test("should relax script and style for the dev server and drop the hashes", () => {
     const policy = buildContentSecurityPolicy({
       scriptHashes: [HASH],

@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- `contentSecurityPolicy.frameSrc` (`buildContentSecurityPolicy`, `startApp`): the documents the app may frame;
+  default none (`frame-src 'none'`).
+- `documentPolicies` (`registerAppProtocol`, `startApp`): files of the renderer build served with their own
+  Content-Security-Policy, such as a frame for untrusted HTML with inline styles and no scripts. A missing file
+  is a 404, never `index.html`.
+
 ## [1.0.0] - 2026-11-27
 
 First release. Ports `@handijit/electron` 1.1.1, `@handijit/auth` 1.0.2 and
@@ -63,5 +73,6 @@ First release. Ports `@handijit/electron` 1.1.1, `@handijit/auth` 1.0.2 and
 - The real-Electron smoke tests and screenshot scripts of the old packages: this package has
   unit tests only.
 
-[Unreleased]: https://github.com/handijit/electron/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/handijit/electron/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/handijit/electron/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/handijit/electron/releases/tag/v1.0.0

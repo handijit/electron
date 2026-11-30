@@ -128,3 +128,55 @@ describe("registerAppProtocol", () => {
     await expectRefusal(await serve("app://bundle/index.html%00.js"), 404);
   });
 });
+
+describe("registerAppProtocol documentPolicies", () => {
+  const MAIL_POLICY = "default-src 'none'; style-src 'unsafe-inline'";
+
+  beforeEach(async () => {
+    resetElectron();
+    await writeFile(join(root, "mail-frame.html"), "<!doctype html>");
+    fakeElectron.net.fetch.mockImplementation(
+      async () => new Response("file body", { status: 200 })
+    );
+    registerAppProtocol({
+      root,
+      contentSecurityPolicy: CSP,
+      documentPolicies: { "/mail-frame.html": MAIL_POLICY },
+    });
+  });
+
+  test("should serve the named document with its own policy and the rest with the app's", async () => {
+    const framed = await serve("app://bundle/mail-frame.html");
+    expect(framed.status).toBe(200);
+    expect(framed.headers.get("Content-Security-Policy")).toBe(MAIL_POLICY);
+    expect(framed.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    const app = await serve("app://bundle/assets/app.js");
+    expect(app.headers.get("Content-Security-Policy")).toBe(CSP);
+    const route = await serve("app://bundle/settings");
+    expect(route.headers.get("Content-Security-Policy")).toBe(CSP);
+  });
+
+  test("should answer 404, not the app, when the named document is missing", async () => {
+    await rm(join(root, "mail-frame.html"));
+    await expectRefusal(await serve("app://bundle/mail-frame.html"), 404);
+  });
+
+  test("should refuse a relative path or a policy that breaks the header", () => {
+    expect(() =>
+      registerAppProtocol({
+        root,
+        contentSecurityPolicy: CSP,
+        documentPolicies: { "mail-frame.html": MAIL_POLICY },
+      })
+    ).toThrow(TypeError);
+    expect(() =>
+      registerAppProtocol({
+        root,
+        contentSecurityPolicy: CSP,
+        documentPolicies: {
+          "/mail-frame.html": "default-src 'none'\r\nX-Evil: 1",
+        },
+      })
+    ).toThrow(TypeError);
+  });
+});

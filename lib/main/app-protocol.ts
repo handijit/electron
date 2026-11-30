@@ -11,6 +11,12 @@ type AppProtocolOptions = {
   root: string;
   /** The Content-Security-Policy header sent with every response. */
   contentSecurityPolicy: string;
+  /**
+   * Files of the build served with their own Content-Security-Policy instead, by path (`/mail-frame.html`): a
+   * document the app frames that needs another policy than the app's, such as untrusted HTML shown with its inline
+   * styles but no scripts. Only an existing file matches; a missing one is a 404, never the app's `index.html`.
+   */
+  documentPolicies?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -46,8 +52,16 @@ const isFile = async (path: string): Promise<boolean> =>
 const registerAppProtocol = ({
   root,
   contentSecurityPolicy,
+  documentPolicies = {},
 }: AppProtocolOptions): void => {
   const base = resolve(root);
+  for (const [path, policy] of Object.entries(documentPolicies)) {
+    if (!path.startsWith("/") || path.includes("\0") || /[\r\n]/.test(policy)) {
+      throw new TypeError(
+        `registerAppProtocol: documentPolicies entry ${JSON.stringify(path)} must be an absolute path with a one-line policy`
+      );
+    }
+  }
 
   protocol.handle(APP_SCHEME, async (request) => {
     const url = new URL(request.url);
@@ -73,17 +87,20 @@ const registerAppProtocol = ({
     }
 
     let file = target;
+    let policy = contentSecurityPolicy;
     if (!(await isFile(target))) {
       // A missing asset is a 404; a missing route is the client router's to resolve.
-      if (extname(target) !== "") {
+      if (extname(target) !== "" || Object.hasOwn(documentPolicies, pathname)) {
         return respond(404, "Not found", contentSecurityPolicy);
       }
       file = join(base, "index.html");
+    } else if (Object.hasOwn(documentPolicies, pathname)) {
+      policy = documentPolicies[pathname] as string;
     }
 
     const response = await net.fetch(pathToFileURL(file).toString());
     const headers = new Headers(response.headers);
-    headers.set("Content-Security-Policy", contentSecurityPolicy);
+    headers.set("Content-Security-Policy", policy);
     headers.set("X-Content-Type-Options", "nosniff");
     return new Response(response.body, { status: response.status, headers });
   });
