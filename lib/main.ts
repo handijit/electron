@@ -1,4 +1,4 @@
-// The main process: windows, protocol, IPC, stores, logging, theme and printing.
+// The main process: windows and their state, protocol, IPC, stores, logging, theme and printing.
 import { registerAppProtocol, registerAppScheme } from "./main/app-protocol";
 import type { AppProtocolOptions } from "./main/app-protocol";
 import captureUncaughtErrors from "./main/capture-uncaught-errors";
@@ -14,7 +14,7 @@ import type { Handlers, RegisterHandlersOptions } from "./main/ipc-handlers";
 import createLogger from "./main/logger";
 import type { Logger, LoggerOptions } from "./main/logger";
 import openExternal from "./main/open-external";
-import { listPrinters, printSilently } from "./main/print";
+import { listPrinters, printSilently, withWhitePaper } from "./main/print";
 import type {
   PrintFailureReason,
   PrintResult,
@@ -53,6 +53,14 @@ import createThemeBridge from "./main/theme-bridge";
 import type { ThemeBridge, ThemePreferenceStore } from "./main/theme-bridge";
 import createUrlPolicy from "./main/url-policy";
 import type { UrlPolicy, UrlPolicyOptions } from "./main/url-policy";
+import createWindowState from "./main/window-state";
+import type {
+  SavedWindowState,
+  WindowBounds,
+  WindowState,
+  WindowStateOptions,
+  WindowStateStore,
+} from "./main/window-state";
 
 export {
   acquireSingleInstance,
@@ -65,6 +73,7 @@ export {
   createSettingsStore,
   createThemeBridge,
   createUrlPolicy,
+  createWindowState,
   ENFORCED_WEB_PREFERENCES,
   findDeepLink,
   installSessionGuards,
@@ -79,6 +88,7 @@ export {
   registerHandlers,
   SecretStoreUnavailableError,
   startApp,
+  withWhitePaper,
 };
 export type {
   AppContext,
@@ -98,6 +108,7 @@ export type {
   PrintSilentlyOptions,
   RegisterHandlersOptions,
   SafeWebPreferences,
+  SavedWindowState,
   SecondInstance,
   SecretStore,
   SecretStoreOptions,
@@ -110,4 +121,8 @@ export type {
   ThemePreferenceStore,
   UrlPolicy,
   UrlPolicyOptions,
+  WindowBounds,
+  WindowState,
+  WindowStateOptions,
+  WindowStateStore,
 };

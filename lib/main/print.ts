@@ -1,3 +1,4 @@
+import { BrowserWindow } from "electron";
 import type {
   PrinterInfo,
   WebContents,
@@ -52,6 +53,50 @@ const listPrinters = async (
 ): Promise<PrinterInfo[]> =>
   webContents.isDestroyed() ? [] : webContents.getPrintersAsync();
 
+/** Paper is white whatever the theme. */
+const PAPER_COLOR = "#FFFFFF";
+
+// Prints of one window that overlap share one switch: the first saves the theme's colour, the last puts it back.
+const printsByWindow = new WeakMap<
+  BrowserWindow,
+  { count: number; previous: string }
+>();
+
+/**
+ * Runs a print (`print`, `printToPDF`, `printSilently`) with the window's base colour white and puts the
+ * theme's colour back afterwards. Chromium fills the page margins with the window's base colour when
+ * `printBackground` is on, so a dark theme would print dark margins on every sheet; the page's own backgrounds
+ * (table heads, label bars) still print. A colour the theme set during the print is kept.
+ */
+const withWhitePaper = async <T>(
+  webContents: WebContents,
+  run: () => Promise<T>
+): Promise<T> => {
+  const window = BrowserWindow.fromWebContents(webContents);
+  if (window === null) return run();
+  const shared = printsByWindow.get(window) ?? {
+    count: 0,
+    previous: window.getBackgroundColor(),
+  };
+  shared.count += 1;
+  printsByWindow.set(window, shared);
+  window.setBackgroundColor(PAPER_COLOR);
+  try {
+    return await run();
+  } finally {
+    shared.count -= 1;
+    if (shared.count === 0) {
+      printsByWindow.delete(window);
+      if (
+        !window.isDestroyed() &&
+        window.getBackgroundColor().toUpperCase() === PAPER_COLOR
+      ) {
+        window.setBackgroundColor(shared.previous);
+      }
+    }
+  }
+};
+
 const failure = (reason: PrintFailureReason, detail: string): PrintResult => ({
   ok: false,
   reason,
@@ -59,8 +104,8 @@ const failure = (reason: PrintFailureReason, detail: string): PrintResult => ({
 });
 
 /**
- * Prints the window's page on one printer without a dialog: label and receipt printers. The
- * printer must exist by name, so a renamed or unplugged label printer is reported instead of
+ * Prints the window's page on one printer without a dialog: label and receipt printers. The page
+ * prints on white paper whatever the theme (`withWhitePaper`). The printer must exist by name, so a renamed or unplugged label printer is reported instead of
  * Electron falling back to the default printer. Resolves with the outcome; rejects only for a
  * programming error (a `deviceName` that is not a name, a `copies` that is not a count).
  */
@@ -109,21 +154,25 @@ const printSilently = async (
     ...(scaleFactor === undefined ? {} : { scaleFactor }),
   };
 
-  return new Promise<PrintResult>((resolve) => {
-    webContents.print(options, (isPrinted, failureReason) => {
-      if (isPrinted) {
-        resolve({ ok: true });
-        return;
-      }
-      resolve(
-        failure(
-          failureReason === "cancelled" ? "cancelled" : "failed",
-          failureReason
-        )
-      );
-    });
-  });
+  return withWhitePaper(
+    webContents,
+    () =>
+      new Promise<PrintResult>((resolve) => {
+        webContents.print(options, (isPrinted, failureReason) => {
+          if (isPrinted) {
+            resolve({ ok: true });
+            return;
+          }
+          resolve(
+            failure(
+              failureReason === "cancelled" ? "cancelled" : "failed",
+              failureReason
+            )
+          );
+        });
+      })
+  );
 };
 
 export type { PrintFailureReason, PrintResult, PrintSilentlyOptions };
-export { listPrinters, printSilently };
+export { listPrinters, printSilently, withWhitePaper };

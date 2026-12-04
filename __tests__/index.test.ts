@@ -62,6 +62,7 @@ const EXPECTED_MAIN = [
   "createSettingsStore",
   "createThemeBridge",
   "createUrlPolicy",
+  "createWindowState",
   "ENFORCED_WEB_PREFERENCES",
   "findDeepLink",
   "installSessionGuards",
@@ -76,6 +77,7 @@ const EXPECTED_MAIN = [
   "registerHandlers",
   "SecretStoreUnavailableError",
   "startApp",
+  "withWhitePaper",
 ] as const;
 
 const EXPECTED_PRELOAD = [

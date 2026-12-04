@@ -1,11 +1,37 @@
-import { describe, expect, test, vi } from "vitest";
-
-import { listPrinters, printSilently } from "../../lib/main/print";
-import { createWebContents } from "../helpers/core-electron";
-
-vi.mock("electron", () => ({}));
-
 const PRINTERS = [{ name: "Zebra_ZD420" }, { name: "Office" }];
+
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+vi.mock(
+  "electron",
+  async () => (await import("../helpers/core-electron")).fakeElectron
+);
+
+import {
+  listPrinters,
+  printSilently,
+  withWhitePaper,
+} from "../../lib/main/print";
+import {
+  createWebContents,
+  FakeBrowserWindow,
+  resetElectron,
+} from "../helpers/core-electron";
+
+beforeEach(() => {
+  resetElectron();
+});
+
+const DARK = "#0B0D12";
+const WHITE = "#FFFFFF";
+
+/** A window in the dark theme, with its page's contents. */
+const darkWindow = () => {
+  const window = new FakeBrowserWindow({});
+  window.backgroundColor = DARK;
+  window.webContents.getPrintersAsync.mockResolvedValue(PRINTERS);
+  return window;
+};
 
 const contents = () => {
   const webContents = createWebContents();
@@ -138,4 +164,84 @@ describe("printSilently", () => {
       ).rejects.toThrow(/copies must be a whole number/);
     }
   );
+});
+
+describe("withWhitePaper", () => {
+  test("should print on white paper and put the theme's colour back", async () => {
+    const window = darkWindow();
+    const run = vi.fn(async () => {
+      expect(window.backgroundColor).toBe(WHITE);
+      return "printed";
+    });
+    await expect(
+      withWhitePaper(window.webContents as never, run)
+    ).resolves.toBe("printed");
+    expect(window.backgroundColor).toBe(DARK);
+  });
+
+  test("should put the colour back when the print throws", async () => {
+    const window = darkWindow();
+    const failure = new Error("no paper");
+    await expect(
+      withWhitePaper(window.webContents as never, async () => {
+        throw failure;
+      })
+    ).rejects.toBe(failure);
+    expect(window.backgroundColor).toBe(DARK);
+  });
+
+  test("should keep white until the last of overlapping prints ends", async () => {
+    const window = darkWindow();
+    let finishFirst = (): void => undefined;
+    const first = withWhitePaper(
+      window.webContents as never,
+      () =>
+        new Promise<void>((done) => {
+          finishFirst = done;
+        })
+    );
+    await withWhitePaper(window.webContents as never, async () => undefined);
+    expect(window.backgroundColor).toBe(WHITE);
+    finishFirst();
+    await first;
+    expect(window.backgroundColor).toBe(DARK);
+  });
+
+  test("should keep a colour the theme set during the print", async () => {
+    const window = darkWindow();
+    await withWhitePaper(window.webContents as never, async () => {
+      window.setBackgroundColor("#f8f9fb");
+    });
+    expect(window.backgroundColor).toBe("#f8f9fb");
+  });
+
+  test("should leave a window that closed during the print alone", async () => {
+    const window = darkWindow();
+    await withWhitePaper(window.webContents as never, async () => {
+      window.close();
+    });
+    expect(window.setBackgroundColor).toHaveBeenCalledTimes(1);
+  });
+
+  test("should run a print of contents without a window as it is", async () => {
+    const run = vi.fn(async () => 1);
+    await expect(
+      withWhitePaper(createWebContents() as never, run)
+    ).resolves.toBe(1);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  test("should print silently on white paper", async () => {
+    const window = darkWindow();
+    window.webContents.print.mockImplementation(
+      (_options: unknown, callback: PrintCallback) => {
+        expect(window.backgroundColor).toBe(WHITE);
+        callback(true, "");
+      }
+    );
+    await expect(
+      printSilently(window.webContents as never, { deviceName: "Office" })
+    ).resolves.toEqual({ ok: true });
+    expect(window.backgroundColor).toBe(DARK);
+  });
 });

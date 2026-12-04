@@ -32,11 +32,21 @@ class FakeBrowserWindow extends EventEmitter {
   static getAllWindows = vi.fn((): FakeBrowserWindow[] =>
     FakeBrowserWindow.instances.filter((window) => !window.isClosed)
   );
+  static fromWebContents = vi.fn(
+    (contents: unknown): FakeBrowserWindow | null =>
+      FakeBrowserWindow.instances.find(
+        (window) => window.webContents === contents
+      ) ?? null
+  );
 
   readonly options: Record<string, unknown>;
   readonly webContents: FakeWebContents = createWebContents();
   isClosed = false;
   minimized = false;
+  visible = true;
+  maximized = false;
+  backgroundColor = "#000000";
+  normalBounds = { x: 10, y: 20, width: 1000, height: 700 };
   loadURL = vi.fn((): Promise<void> =>
     FakeBrowserWindow.loadFailure === null
       ? Promise.resolve()
@@ -46,7 +56,17 @@ class FakeBrowserWindow extends EventEmitter {
   focus = vi.fn();
   restore = vi.fn();
   isMinimized = vi.fn((): boolean => this.minimized);
-  setBackgroundColor = vi.fn();
+  isVisible = vi.fn((): boolean => this.visible);
+  isMaximized = vi.fn((): boolean => this.maximized);
+  isDestroyed = vi.fn((): boolean => this.isClosed);
+  maximize = vi.fn(() => {
+    this.maximized = true;
+  });
+  getNormalBounds = vi.fn(() => ({ ...this.normalBounds }));
+  getBackgroundColor = vi.fn((): string => this.backgroundColor);
+  setBackgroundColor = vi.fn((color: string) => {
+    this.backgroundColor = color;
+  });
 
   constructor(options: Record<string, unknown>) {
     super();
@@ -55,6 +75,7 @@ class FakeBrowserWindow extends EventEmitter {
   }
 
   close(): void {
+    this.emit("close");
     this.isClosed = true;
     this.emit("closed");
   }
@@ -72,7 +93,17 @@ const app = Object.assign(new EventEmitter(), {
   whenReady: vi.fn(async (): Promise<void> => undefined),
   isReady: vi.fn((): boolean => true),
   setAsDefaultProtocolClient: vi.fn(),
+  show: vi.fn(),
+  focus: vi.fn(),
 });
+
+const PRIMARY_WORK_AREA = { x: 0, y: 25, width: 1440, height: 875 };
+const screen = {
+  getPrimaryDisplay: vi.fn(() => ({ workArea: PRIMARY_WORK_AREA })),
+  getAllDisplays: vi.fn((): { workArea: typeof PRIMARY_WORK_AREA }[] => [
+    { workArea: PRIMARY_WORK_AREA },
+  ]),
+};
 
 const nativeTheme = Object.assign(new EventEmitter(), {
   themeSource: "system" as string,
@@ -116,6 +147,7 @@ const fakeElectron = {
   protocol,
   net: { fetch: vi.fn() },
   session,
+  screen,
   shell: { openExternal: vi.fn(async (): Promise<void> => undefined) },
   powerMonitor: new EventEmitter(),
   webContents: { getAllWebContents: vi.fn(() => allContents) },
@@ -146,11 +178,13 @@ const resetElectron = (): void => {
     fakeElectron.shell,
     fakeElectron.webContents,
     fakeElectron.safeStorage,
+    screen,
   ]) {
     for (const value of Object.values(part))
       if (isMock(value)) value.mockReset();
   }
   FakeBrowserWindow.getAllWindows.mockReset();
+  FakeBrowserWindow.fromWebContents.mockReset();
   FakeBrowserWindow.instances.length = 0;
   FakeBrowserWindow.loadFailure = null;
   for (const emitter of [app, nativeTheme, fakeElectron.powerMonitor]) {

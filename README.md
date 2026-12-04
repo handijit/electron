@@ -19,17 +19,17 @@ with a minimum-version gate.
 
 ## Entries
 
-| Entry                                | Runs in | Peers it needs                                                      | What                                                                                    |
-| ------------------------------------ | ------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `@handijitcom/electron`              | any     | —                                                                   | `defineContract`, channel lists, constants, guards, types                               |
-| `@handijitcom/electron/main`         | main    | `electron`, `zod`                                                   | `startApp` and every piece of it, stores, logger, theme, `listPrinters`/`printSilently` |
-| `@handijitcom/electron/preload`      | preload | `electron`                                                          | `exposeBridge`, `withUpdateChannels`, `UPDATE_CHANNELS`, `AUTH_CHANNELS`                |
-| `@handijitcom/electron/renderer`     | page    | —                                                                   | `createClient`, `log`, theme, `updateClient`, `getAuthStore`                            |
-| `@handijitcom/electron/auth`         | main    | `electron`, `zod`, `@handijitcom/api-client`                        | `createAuth`, `authContract`                                                            |
-| `@handijitcom/electron/auth-react`   | page    | `react`                                                             | `useAuth`                                                                               |
-| `@handijitcom/electron/update`       | main    | `electron`, `zod`, `@handijitcom/api-client` (+ `electron-updater`) | `createUpdater`, `registerUpdateIpc`, `updateContract`                                  |
-| `@handijitcom/electron/update-react` | page    | `react`                                                             | `useUpdate`                                                                             |
-| `@handijitcom/electron/update-ui`    | page    | `react`, `@handijitcom/ui`                                          | `UpdateButton`, `UpdateGate` (+ `@handijitcom/electron/styles.css`)                     |
+| Entry                                | Runs in | Peers it needs                                                      | What                                                                            |
+| ------------------------------------ | ------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `@handijitcom/electron`              | any     | —                                                                   | `defineContract`, channel lists, constants, guards, types                       |
+| `@handijitcom/electron/main`         | main    | `electron`, `zod`                                                   | `startApp` and every piece of it, stores, window state, logger, theme, printing |
+| `@handijitcom/electron/preload`      | preload | `electron`                                                          | `exposeBridge`, `withUpdateChannels`, `UPDATE_CHANNELS`, `AUTH_CHANNELS`        |
+| `@handijitcom/electron/renderer`     | page    | —                                                                   | `createClient`, `log`, theme, `updateClient`, `getAuthStore`                    |
+| `@handijitcom/electron/auth`         | main    | `electron`, `zod`, `@handijitcom/api-client`                        | `createAuth`, `authContract`                                                    |
+| `@handijitcom/electron/auth-react`   | page    | `react`                                                             | `useAuth`                                                                       |
+| `@handijitcom/electron/update`       | main    | `electron`, `zod`, `@handijitcom/api-client` (+ `electron-updater`) | `createUpdater`, `registerUpdateIpc`, `updateContract`                          |
+| `@handijitcom/electron/update-react` | page    | `react`                                                             | `useUpdate`                                                                     |
+| `@handijitcom/electron/update-ui`    | page    | `react`, `@handijitcom/ui`                                          | `UpdateButton`, `UpdateGate` (+ `@handijitcom/electron/styles.css`)             |
 
 Peer ranges: `electron >=43.0.0 <46.0.0`, `zod ^4`, `@handijitcom/api-client ^1`,
 `electron-updater ^6.8`, `react >=18` (tested on 18 and 19), `@handijitcom/ui ^3`.
@@ -114,6 +114,41 @@ startApp({
 uncaught-error capture → `ready` → protocol handler, permission guards, theme, IPC handlers →
 `beforeWindow` → window. Every piece is exported on its own as well.
 
+`context.showWindow()` brings the main window to the front from anywhere: a hidden app (Cmd+H on
+macOS: `app.show()`), a minimized or hidden window, another program in front (`app.focus({ steal:
+true })` on macOS), or no window at all (a new one opens). `startApp` calls it for a second launch
+and a deep link; call it for a notification click or a global shortcut too.
+
+### Window state
+
+```ts
+startApp({
+  // …
+  window: { preload, width: 1280, height: 820, minWidth: 960, minHeight: 600 },
+  windowState: {}, // window-state.json in userData
+});
+```
+
+Every main window then opens where the last one was: its normal bounds and maximized state are
+saved while it moves or resizes (debounced, `debounceMs`, default 500) and when it closes, and
+restored on the displays attached now. A window whose title bar would be off every display (an
+unplugged monitor) opens centred, and one larger than its display is shrunk to it. The first
+window gets `window.width` × `window.height` (or `defaultSize`). Keep the state in your own
+settings instead with `store: { get, set }`; it is read after `beforeWindow`, so it may use a
+store opened there:
+
+```ts
+windowState: {
+  store: {
+    get: () => settings.get().window, // validated; anything else is ignored
+    set: (window) => settings.set({ window }),
+  },
+},
+```
+
+`createWindowState(options)` (after `ready`) gives the same as `{ bounds(), track(window) }` for
+any other window.
+
 ### A framed document with its own policy
 
 The app's policy keeps `style-src 'self'` and `frame-src 'none'`, and an `about:srcdoc` frame inherits it,
@@ -138,6 +173,22 @@ The renderer loads `app://bundle/mail-frame.html` in a sandboxed frame (`allow-s
 `allow-scripts`) and writes the sanitized HTML into it: the frame's own policy, not the app's,
 applies to it, and still no script runs. Only an existing file matches a `documentPolicies` path; a
 missing one is a 404, never the app's `index.html`.
+
+### Known inline styles
+
+A `<style>` element the app cannot avoid (one a library injects with fixed text) is allowed by its
+hash, as `scriptHashes` allows an inline script, so `style-src` never needs `'unsafe-inline'`:
+
+```ts
+contentSecurityPolicy: {
+  scriptHashes: [THEME_BOOT_SCRIPT_HASH],
+  styleHashes: ["sha256-<base64 of the element's text>"],
+},
+```
+
+A hash covers a `<style>` element, not a `style=""` attribute. Development drops the hashes, since
+the dev server's policy allows inline styles anyway. Untrusted HTML with arbitrary inline styles
+belongs in a framed document with its own policy (above), not in hashes.
 
 ### 3. preload
 
@@ -203,6 +254,19 @@ that name is installed, so a renamed or unplugged label printer is reported
 (`printer-not-found`, `destroyed`, `cancelled`, `failed`) resolve as `{ ok: false, reason,
 detail }`; only a programming error (an empty `deviceName`, `copies` below 1) throws.
 `printBackground` defaults to `true`, since labels draw boxes and bars with backgrounds.
+
+Paper is white whatever the theme: with `printBackground` Chromium fills the page margins with
+the window's base colour, which is dark in a dark theme. `printSilently` sets the base white for
+the job and puts the theme's colour back afterwards (a colour the theme set meanwhile is kept);
+the page's own backgrounds still print. Wrap your other prints the same way:
+
+```ts
+import { withWhitePaper } from "@handijitcom/electron/main";
+
+const pdf = await withWhitePaper(webContents, () =>
+  webContents.printToPDF({ printBackground: true })
+);
+```
 
 ## Sign in with the browser (`/auth`)
 
@@ -417,8 +481,10 @@ tokens; `useUpdate()` gives a program with its own design the same state.
   handler reaches the renderer as `[HANDLER_FAILED] <channel>` only; events are validated and go
   only to the app's pages. No generic `invoke(channel)` gate exists.
 - **Data:** settings validated on every read and write, written atomically, a corrupt file set
-  aside (`<name>.corrupt-<time>`) and the defaults used; secrets via `safeStorage` only, failing
-  closed (also on Linux's `basic_text`).
+  aside (`<name>.corrupt-<time>`) and the defaults used; a temporary file a killed run left is
+  removed at open; a quit waits for the writes still running (`will-quit`, at most
+  `quitFlushTimeoutMs`, default 3000; `store.flush()` waits on demand); secrets via `safeStorage`
+  only, failing closed (also on Linux's `basic_text`).
 - **Logging:** JSON lines in `app.getPath("logs")`, rotated, asynchronous, every value through
   the redactor (secret-looking keys, bearer tokens, JWTs, URL secrets, e-mail addresses).
 

@@ -25,6 +25,8 @@ import createThemeBridge from "./theme-bridge";
 import type { ThemeBridge, ThemePreferenceStore } from "./theme-bridge";
 import createUrlPolicy from "./url-policy";
 import type { UrlPolicy } from "./url-policy";
+import createWindowState from "./window-state";
+import type { WindowStateOptions } from "./window-state";
 
 /** What the app's own code gets to work with once the core is up. */
 type AppContext<C extends Contract> = {
@@ -38,7 +40,11 @@ type AppContext<C extends Contract> = {
   readonly policy: UrlPolicy;
   /** The main window, or `null` while none is open (macOS keeps the app alive without one). */
   readonly getWindow: () => BrowserWindow | null;
-  /** Brings the main window to the front, creating it when none is open. */
+  /**
+   * Brings the main window to the front, creating it when none is open: also from a hidden app (Cmd+H on
+   * macOS), a minimized or hidden window, or while another program is active. For a user's own request (a
+   * second launch, a deep link, a notification click, a global shortcut).
+   */
   readonly showWindow: () => BrowserWindow;
 };
 
@@ -85,6 +91,12 @@ type StartAppOptions<C extends Contract, L> = {
   themeStore?: ThemePreferenceStore;
   /** Deep link handling. Leave it out for an app without a URL scheme. */
   deepLink?: DeepLinkOptions<L>;
+  /**
+   * Remember the main window's place (`createWindowState`): every main window opens where the last one was,
+   * on a display that is still attached. The default size is `window.width` × `window.height` when given.
+   * Created after `beforeWindow`, so a `store` may read a settings store opened there. Default: off.
+   */
+  windowState?: WindowStateOptions;
   /** Runs after the security setup and before the window: migrations, opening a database. */
   beforeWindow?: (context: AppContext<C>) => Promise<void> | void;
 };
@@ -130,6 +142,7 @@ const startApp = async <C extends Contract, L = never>({
   log,
   themeStore,
   deepLink,
+  windowState: windowStateOptions,
   beforeWindow,
 }: StartAppOptions<C, L>): Promise<AppContext<C> | null> => {
   let context: AppContext<C> | null = null;
@@ -219,13 +232,16 @@ const startApp = async <C extends Contract, L = never>({
   };
 
   let mainWindow: BrowserWindow | null = null;
+  let windowState: Awaited<ReturnType<typeof createWindowState>> | undefined;
   const openWindow = (): BrowserWindow => {
     const window = createSecureWindow({
       ...windowOptions,
+      ...windowState?.bounds(),
       policy,
       onLoadError: (error) =>
         logger.error("The window failed to load", { error }),
     });
+    windowState?.track(window);
     window.once("closed", () => {
       if (mainWindow === window) mainWindow = null;
     });
@@ -240,8 +256,16 @@ const startApp = async <C extends Contract, L = never>({
     policy,
     getWindow: () => mainWindow,
     showWindow: () => {
-      const window = mainWindow ?? openWindow();
+      const isMac = process.platform === "darwin";
+      // A hidden macOS app (Cmd+H) keeps its windows hidden until the app itself is shown.
+      if (isMac) app.show();
+      const existing = mainWindow;
+      const window = existing ?? openWindow();
       if (window.isMinimized()) window.restore();
+      // A new window shows itself on its first frame; an existing one may have been hidden.
+      if (existing !== null && !window.isVisible()) window.show();
+      // Asked for by the user while another program may be active: taking the focus is the point.
+      if (isMac) app.focus({ steal: true });
       window.focus();
       return window;
     },
@@ -280,6 +304,17 @@ const startApp = async <C extends Contract, L = never>({
   });
 
   await beforeWindow?.(ready);
+  if (windowStateOptions !== undefined) {
+    const { width, height } = windowOptions;
+    windowState = await createWindowState({
+      ...(width !== undefined && height !== undefined
+        ? { defaultSize: { width, height } }
+        : {}),
+      onError: (error) =>
+        logger.warn("The window state could not be saved", { error }),
+      ...windowStateOptions,
+    });
+  }
   openWindow();
 
   context = ready;

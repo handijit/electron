@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const { electron } = vi.hoisted(() => ({
-  electron: { app: { getPath: vi.fn() } },
+  electron: { app: { getPath: vi.fn(), on: vi.fn() } },
 }));
 vi.mock("electron", () => electron);
 

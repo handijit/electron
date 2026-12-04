@@ -7,6 +7,29 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-05
+
+### Added
+
+- Window state: `startApp({ windowState })` and `createWindowState({ defaultSize, store, debounceMs, onError })`
+  save a window's normal bounds and maximized state as it changes (debounced) and when it closes, and open the
+  next window there on a display that is still attached (centred, and shrunk to the display, otherwise). The
+  state lives in `window-state.json` or in the app's own store.
+- `withWhitePaper(webContents, run)`: runs a print with the window's base colour white and puts the theme's
+  colour back, so a dark theme does not print dark page margins.
+- `contentSecurityPolicy.styleHashes` (`buildContentSecurityPolicy`, `startApp`): hashes of the inline
+  `<style>` elements that may apply, without `'unsafe-inline'`.
+- Settings stores: `store.flush()`, and `quitFlushTimeoutMs` (default 3000, `0` off): a quit waits for the
+  writes still running, so a state saved while a window closes reaches the disk. Temporary files of a run that
+  was killed mid-write are removed when the store opens.
+
+### Fixed
+
+- `context.showWindow()` also brings a hidden macOS app (Cmd+H) and a hidden window to the front, and takes
+  the focus from the program in front on macOS, as its description promised; second launches and deep links
+  use it.
+- `printSilently` prints on white paper in a dark theme (see `withWhitePaper`).
+
 ## [1.1.0] - 2026-11-30
 
 ### Added
@@ -73,6 +96,7 @@ First release. Ports `@handijit/electron` 1.1.1, `@handijit/auth` 1.0.2 and
 - The real-Electron smoke tests and screenshot scripts of the old packages: this package has
   unit tests only.
 
-[Unreleased]: https://github.com/handijit/electron/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/handijit/electron/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/handijit/electron/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/handijit/electron/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/handijit/electron/releases/tag/v1.0.0

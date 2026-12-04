@@ -3,6 +3,12 @@ type ContentSecurityPolicyOptions = {
   connectSrc?: readonly string[];
   /** Hashes of the inline scripts that may run, like `THEME_BOOT_SCRIPT_HASH` from `@handijitcom/ui/design`. */
   scriptHashes?: readonly string[];
+  /**
+   * Hashes of the inline `<style>` elements that may apply, like `"sha256-<base64>"` of the element's text, so a
+   * known inline style needs no `'unsafe-inline'`. A hash covers a `<style>` element, not a `style=""`
+   * attribute. Default: none (`style-src 'self'`).
+   */
+  styleHashes?: readonly string[];
   /** Extra image sources. `'self'` and `data:` are always allowed. */
   imgSrc?: readonly string[];
   /** Extra font sources. `'self'` is always allowed. */
@@ -33,16 +39,27 @@ const assertSources = (name: string, sources: readonly string[]): void => {
   }
 };
 
+const assertHashes = (name: string, hashes: readonly string[]): void => {
+  for (const hash of hashes) {
+    if (!HASH_PATTERN.test(hash)) {
+      throw new TypeError(
+        `buildContentSecurityPolicy: ${name} entry ${JSON.stringify(hash)} must look like "sha256-<base64>"`
+      );
+    }
+  }
+};
+
 /**
  * Builds the Content-Security-Policy header of the app.
  *
- * Production: only the app's own origin runs script and style; inline script is allowed by
- * hash only, `eval` never. Development (`devServerUrl` set): Vite's client needs inline
+ * Production: only the app's own origin runs script and style; inline script and `<style>` are
+ * allowed by hash only, `eval` never. Development (`devServerUrl` set): Vite's client needs inline
  * script and style and a WebSocket to the dev server, so exactly those are added.
  */
 const buildContentSecurityPolicy = ({
   connectSrc = [],
   scriptHashes = [],
+  styleHashes = [],
   imgSrc = [],
   fontSrc = [],
   mediaSrc = [],
@@ -54,24 +71,23 @@ const buildContentSecurityPolicy = ({
   assertSources("fontSrc", fontSrc);
   assertSources("mediaSrc", mediaSrc);
   assertSources("frameSrc", frameSrc);
-  for (const hash of scriptHashes) {
-    if (!HASH_PATTERN.test(hash)) {
-      throw new TypeError(
-        `buildContentSecurityPolicy: scriptHashes entry ${JSON.stringify(hash)} must look like "sha256-<base64>"`
-      );
-    }
-  }
+  assertHashes("scriptHashes", scriptHashes);
+  assertHashes("styleHashes", styleHashes);
 
   const isDevelopment = devServerUrl !== undefined;
   const devSocket = isDevelopment
     ? [new URL(devServerUrl).origin.replace(/^http/, "ws")]
     : [];
-  // With 'unsafe-inline' present a hash would switch inline script off again, so development
-  // lists no hashes.
+  // With 'unsafe-inline' present a hash would switch inline script and style off again, so
+  // development lists no hashes.
+  const quoted = (hashes: readonly string[]): string[] =>
+    hashes.map((hash) => `'${hash}'`);
   const script = isDevelopment
     ? ["'self'", "'unsafe-inline'"]
-    : ["'self'", ...scriptHashes.map((hash) => `'${hash}'`)];
-  const style = isDevelopment ? ["'self'", "'unsafe-inline'"] : ["'self'"];
+    : ["'self'", ...quoted(scriptHashes)];
+  const style = isDevelopment
+    ? ["'self'", "'unsafe-inline'"]
+    : ["'self'", ...quoted(styleHashes)];
 
   const directives: readonly (readonly [string, readonly string[]])[] = [
     ["default-src", ["'self'"]],

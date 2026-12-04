@@ -41,6 +41,19 @@ describe("buildContentSecurityPolicy", () => {
     expect(policy).not.toContain("unsafe-inline");
   });
 
+  test("should allow the given inline styles by hash only", () => {
+    const policy = buildContentSecurityPolicy({ styleHashes: [HASH] });
+    expect(policy).toContain(`style-src 'self' '${HASH}';`);
+    expect(policy).toContain("script-src 'self';");
+    expect(policy).not.toContain("unsafe-inline");
+    expect(
+      buildContentSecurityPolicy({
+        styleHashes: [HASH],
+        devServerUrl: "http://localhost:5173",
+      })
+    ).toContain("style-src 'self' 'unsafe-inline';");
+  });
+
   test("should allow framing only the given documents", () => {
     expect(
       buildContentSecurityPolicy({
@@ -83,5 +96,11 @@ describe("buildContentSecurityPolicy", () => {
     expect(() =>
       buildContentSecurityPolicy({ scriptHashes: ["'unsafe-eval'"] })
     ).toThrow(TypeError);
+  });
+
+  test("should refuse a style hash that is not one", () => {
+    expect(() =>
+      buildContentSecurityPolicy({ styleHashes: ["unsafe-inline"] })
+    ).toThrow(/styleHashes entry "unsafe-inline"/);
   });
 });

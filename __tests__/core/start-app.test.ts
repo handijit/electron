@@ -156,6 +156,117 @@ describe("startApp", () => {
     expect(context?.getWindow()).toBe(second);
   });
 
+  test("should not show the app itself outside macOS", async () => {
+    setPlatform("linux");
+    const context = await startApp(options());
+    context?.showWindow();
+    expect(app.show).not.toHaveBeenCalled();
+    expect(app.focus).not.toHaveBeenCalled();
+  });
+
+  test("should bring a hidden macOS app and a hidden window to the front", async () => {
+    setPlatform("darwin");
+    const context = await startApp(options());
+    const [first] = FakeBrowserWindow.instances as [FakeBrowserWindow];
+
+    first.visible = false;
+    context?.showWindow();
+    expect(app.show).toHaveBeenCalledTimes(1);
+    expect(first.show).toHaveBeenCalledTimes(1);
+    expect(app.focus).toHaveBeenCalledWith({ steal: true });
+    expect(first.focus).toHaveBeenCalledTimes(1);
+
+    // A new window shows itself on its first frame.
+    first.close();
+    const second = context?.showWindow() as unknown as FakeBrowserWindow;
+    second.visible = false;
+    expect(second.show).not.toHaveBeenCalled();
+    expect(app.show).toHaveBeenCalledTimes(2);
+  });
+
+  test("should open every main window where the last one was, when asked to", async () => {
+    const saved = {
+      x: 40,
+      y: 60,
+      width: 900,
+      height: 600,
+      isMaximized: true,
+    };
+    const store = {
+      get: vi.fn(() => saved),
+      set: vi.fn(async () => undefined),
+    };
+    const context = await startApp(
+      options({
+        window: { preload: "/app/preload.cjs", width: 1300, height: 900 },
+        windowState: { store },
+      })
+    );
+    const [first] = FakeBrowserWindow.instances as [FakeBrowserWindow];
+    expect(first.options).toMatchObject({
+      x: 40,
+      y: 60,
+      width: 900,
+      height: 600,
+    });
+    expect(first.maximize).toHaveBeenCalledTimes(1);
+
+    first.close();
+    expect(store.set).toHaveBeenCalledWith({
+      x: 10,
+      y: 20,
+      width: 1000,
+      height: 700,
+      isMaximized: true,
+    });
+    const second = context?.showWindow() as unknown as FakeBrowserWindow;
+    expect(second.maximize).toHaveBeenCalledTimes(1);
+  });
+
+  test("should size the first window from the window options and log a failed save", async () => {
+    const store = {
+      get: vi.fn(() => undefined),
+      set: vi.fn(async () => {
+        throw new Error("disk full");
+      }),
+    };
+    await startApp(
+      options({
+        window: { preload: "/app/preload.cjs", width: 1300, height: 900 },
+        windowState: { store },
+      })
+    );
+    const [first] = FakeBrowserWindow.instances as [FakeBrowserWindow];
+    // Fitted to the primary display (875 px high).
+    expect(first.options).toMatchObject({ width: 1300, height: 875 });
+    expect(first.options).not.toHaveProperty("x");
+    first.close();
+    await vi.waitFor(async () =>
+      expect((await logLines()).map((line) => line.message)).toContain(
+        "The window state could not be saved"
+      )
+    );
+  });
+
+  test("should keep the window state in window-state.json with the default size", async () => {
+    await startApp(
+      options({
+        window: { preload: "/app/preload.cjs", width: 1300 },
+        windowState: {},
+      })
+    );
+    const [first] = FakeBrowserWindow.instances as [FakeBrowserWindow];
+    expect(first.options).toMatchObject({ width: 1200, height: 800 });
+    first.close();
+    await vi.waitFor(async () =>
+      expect(
+        JSON.parse(
+          await readFile(join(directory, "user", "window-state.json"), "utf8")
+        )
+      ).toHaveProperty("window.width", 1000)
+    );
+  });
+
   test("should reopen a window on macOS activate only when none is open", async () => {
     await startApp(options());
     app.emit("activate");

@@ -25,8 +25,19 @@ import type {
 } from "@handijitcom/electron";
 import { createAuth } from "@handijitcom/electron/auth";
 import type { AuthOptions } from "@handijitcom/electron/auth";
-import { printSilently } from "@handijitcom/electron/main";
-import type { Handlers, PrintResult } from "@handijitcom/electron/main";
+import {
+  createWindowState,
+  printSilently,
+  withWhitePaper,
+} from "@handijitcom/electron/main";
+import type {
+  ContentSecurityPolicyOptions,
+  Handlers,
+  PrintResult,
+  SavedWindowState,
+  WindowState,
+  WindowStateStore,
+} from "@handijitcom/electron/main";
 import { createClient } from "@handijitcom/electron/renderer";
 import { createUpdater } from "@handijitcom/electron/update";
 import type { UpdaterOptions } from "@handijitcom/electron/update";
@@ -176,6 +187,22 @@ describe("state types", () => {
 });
 
 describe("main-process option types", () => {
+  test("should keep the result type of a print on white paper", () => {
+    const contents = {} as WebContents;
+    const printing = (): Promise<number> =>
+      withWhitePaper(contents, async () => 1);
+    expect(typeof printing).toBe("function");
+    expectTypeOf(createWindowState).returns.toEqualTypeOf<
+      Promise<WindowState>
+    >();
+    expectTypeOf<WindowStateStore["set"]>()
+      .parameter(0)
+      .toEqualTypeOf<SavedWindowState>();
+    expectTypeOf<ContentSecurityPolicyOptions["styleHashes"]>().toEqualTypeOf<
+      readonly string[] | undefined
+    >();
+  });
+
   test("should require the printer's name", () => {
     const contents = {} as WebContents;
     expectTypeOf(printSilently).returns.toEqualTypeOf<Promise<PrintResult>>();

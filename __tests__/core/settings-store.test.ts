@@ -13,8 +13,10 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 
-const { renameFailure } = vi.hoisted(() => ({
+const { renameFailure, renameGate } = vi.hoisted(() => ({
   renameFailure: { error: null as Error | null },
+  // When set, the atomic writes wait for it before they rename their file into place.
+  renameGate: { promise: null as Promise<void> | null },
 }));
 
 vi.mock(
@@ -29,13 +31,32 @@ vi.mock("node:fs/promises", async (importOriginal) => {
       if (renameFailure.error !== null && to.includes(".corrupt-")) {
         throw renameFailure.error;
       }
+      if (renameGate.promise !== null && from.endsWith(".tmp")) {
+        await renameGate.promise;
+      }
       return actual.rename(from, to);
     },
   };
 });
 
 import createSettingsStore from "../../lib/main/settings-store";
-import { paths, resetElectron } from "../helpers/core-electron";
+import { fakeElectron, paths, resetElectron } from "../helpers/core-electron";
+
+const { app } = fakeElectron;
+
+/** Holds the atomic writes until the returned function is called. */
+const holdWrites = (): (() => void) => {
+  let release = (): void => undefined;
+  renameGate.promise = new Promise((done) => {
+    release = done;
+  });
+  return () => {
+    renameGate.promise = null;
+    release();
+  };
+};
+
+const quitEvent = () => ({ preventDefault: vi.fn() });
 
 const schema = z.object({
   theme: z.enum(["light", "dark"]).default("light"),
@@ -47,6 +68,7 @@ let directory: string;
 beforeEach(async () => {
   resetElectron();
   renameFailure.error = null;
+  renameGate.promise = null;
   directory = await mkdtemp(join(tmpdir(), "settings-"));
 });
 
@@ -169,6 +191,116 @@ describe("createSettingsStore", () => {
     stop();
     await expect(store.reset()).resolves.toEqual({ theme: "light", zoom: 1 });
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("stale temporary files", () => {
+  test("should remove the temporary files an earlier run left, and only those", async () => {
+    const stale = `settings.json.${process.pid + 1}.3.tmp`;
+    const live = `settings.json.${process.pid}.1.tmp`;
+    const others = [
+      "theme.json.1.1.tmp",
+      "settings.json.x.1.tmp",
+      "settings.jsonX1.1.tmp",
+    ];
+    for (const name of [stale, live, ...others]) {
+      await writeFile(join(directory, name), "");
+    }
+    // A temporary name that cannot be removed does not stop the store from opening.
+    await mkdir(join(directory, "settings.json.7.7.tmp", "inner"), {
+      recursive: true,
+    });
+    await open();
+    const names = await readdir(directory);
+    expect(names).not.toContain(stale);
+    expect(names).toEqual(
+      expect.arrayContaining([live, ...others, "settings.json.7.7.tmp"])
+    );
+  });
+
+  test("should open in a folder that does not exist yet", async () => {
+    const store = await open({ directory: join(directory, "new") });
+    await store.set({ zoom: 2 });
+    expect(JSON.parse(await readFile(store.path, "utf8")).zoom).toBe(2);
+  });
+});
+
+describe("flush and quit", () => {
+  test("should flush every write asked so far, also one asked while waiting", async () => {
+    const store = await open();
+    const release = holdWrites();
+    void store.set({ zoom: 2 });
+    let isFlushed = false;
+    const flushing = store.flush().then(() => {
+      isFlushed = true;
+    });
+    void store.set({ theme: "dark" });
+    await new Promise((done) => setTimeout(done, 10));
+    expect(isFlushed).toBe(false);
+    release();
+    await flushing;
+    expect(JSON.parse(await readFile(store.path, "utf8"))).toEqual({
+      theme: "dark",
+      zoom: 2,
+    });
+    await expect(store.flush()).resolves.toBeUndefined();
+  });
+
+  test("should let a quit through when nothing is being written", async () => {
+    await open();
+    const event = quitEvent();
+    app.emit("will-quit", event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+  });
+
+  test("should hold the quit until the last write is on disk, then quit on a later turn", async () => {
+    const store = await open();
+    const release = holdWrites();
+    const writing = store.set({ zoom: 2 });
+    const first = quitEvent();
+    const second = quitEvent();
+    app.emit("will-quit", first);
+    app.emit("will-quit", second);
+    expect(first.preventDefault).toHaveBeenCalledTimes(1);
+    expect(second.preventDefault).toHaveBeenCalledTimes(1);
+    expect(app.quit).not.toHaveBeenCalled();
+
+    release();
+    await writing;
+    await vi.waitFor(() => expect(app.quit).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(await readFile(store.path, "utf8")).zoom).toBe(2);
+  });
+
+  test("should give up on a stuck write after the limit and not hold the quit again", async () => {
+    const store = await open({ quitFlushTimeoutMs: 20 });
+    const release = holdWrites();
+    const writing = store.set({ zoom: 2 });
+    app.emit("will-quit", quitEvent());
+    await vi.waitFor(() => expect(app.quit).toHaveBeenCalledTimes(1));
+    const later = quitEvent();
+    app.emit("will-quit", later);
+    expect(later.preventDefault).not.toHaveBeenCalled();
+    release();
+    await writing;
+  });
+
+  test("should count a refused write as done", async () => {
+    const store = await open();
+    await expect(store.set({ zoom: 0 })).rejects.toThrow();
+    const event = quitEvent();
+    app.emit("will-quit", event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+  });
+
+  test("should not hold the quit when the hold is off", async () => {
+    const store = await open({ quitFlushTimeoutMs: 0 });
+    const release = holdWrites();
+    const writing = store.set({ zoom: 2 });
+    const event = quitEvent();
+    app.emit("will-quit", event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    release();
+    await writing;
   });
 });
 
