@@ -88,6 +88,107 @@
     color: var(--hd-text);
   }
 
+  /* --- the banner ------------------------------------------------------------------- */
+
+  /* A card in a corner of the window, above the page and below the dialogs. */
+  .hdu-banner {
+    position: fixed;
+    inset-block-end: calc(var(--hdu-banner-bottom, 0px) + var(--hd-space-6));
+    inset-inline-start: calc(var(--hdu-banner-start, 0px) + var(--hd-space-6));
+    z-index: var(--hd-z-toast);
+    display: grid;
+    gap: var(--hd-space-3);
+    box-sizing: border-box;
+    width: min(
+      26rem,
+      calc(
+        100vw - var(--hdu-banner-start, 0px) - var(--hdu-banner-end, 0px) - 2 *
+          var(--hd-space-6)
+      )
+    );
+    padding: var(--hd-space-4);
+    border: 1px solid var(--hd-border);
+    border-radius: var(--hd-radius-lg);
+    background-color: var(--hd-bg-surface);
+    box-shadow: var(--hd-shadow-2);
+    color: var(--hd-text);
+    font-family: var(--hd-font-body);
+    -webkit-app-region: no-drag;
+  }
+
+  .hdu-banner[data-placement="bottom-end"] {
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--hdu-banner-end, 0px) + var(--hd-space-6));
+  }
+
+  .hdu-banner__head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--hd-space-3);
+  }
+
+  .hdu-banner__icon {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--hd-space-8);
+    height: var(--hd-space-8);
+    border-radius: var(--hd-radius-md);
+    background-color: var(--hd-primary-soft);
+    color: var(--hd-primary-text);
+  }
+
+  .hdu-banner[data-status="error"] .hdu-banner__icon,
+  .hdu-banner[data-status="unsupported"] .hdu-banner__icon {
+    background-color: var(--hd-danger-bg);
+    color: var(--hd-danger-fg);
+  }
+
+  .hdu-banner__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .hdu-banner__title {
+    margin: 0;
+    font-size: var(--hd-type-body-size);
+    font-weight: 600;
+    line-height: var(--hd-type-body-line-height);
+    color: var(--hd-text);
+  }
+
+  .hdu-banner__text {
+    margin: var(--hd-space-1) 0 0;
+    font-size: var(--hd-type-small-size);
+    line-height: var(--hd-type-small-line-height);
+    color: var(--hd-text-2);
+  }
+
+  .hdu-banner__detail {
+    display: grid;
+    gap: var(--hd-space-1);
+  }
+
+  .hdu-banner__meter {
+    font-family: var(--hd-font-mono);
+    font-size: var(--hd-type-caption-size);
+    font-variant-numeric: tabular-nums;
+    color: var(--hd-text-2);
+  }
+
+  .hdu-banner__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hd-space-2) var(--hd-space-3);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hdu-banner {
+      animation: hdu-gate-enter var(--hd-duration-slow) var(--hd-ease-enter);
+    }
+  }
+
   /* --- the gate --------------------------------------------------------------------- */
 
   /* The program keeps its own layout: the wrapper adds no box. */
@@ -245,6 +346,7 @@
 
   @media (forced-colors: active) {
     .hdu-gate__panel,
+    .hdu-banner,
     .hdu-update__progress {
       border-color: CanvasText;
     }

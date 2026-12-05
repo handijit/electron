@@ -117,6 +117,14 @@ type UpdaterOptions = {
   autoDownload?: boolean;
   /** Install a downloaded update when the program quits. Default: `true`. */
   installOnQuit?: boolean;
+  /**
+   * Runs once before the program quits to install a downloaded update: save what must survive the
+   * restart (settings, a draft). Waited for at most `beforeInstallTimeoutMs`; a hook that fails or
+   * takes longer is logged and the install goes on.
+   */
+  beforeInstall?: () => Promise<void> | void;
+  /** How long `beforeInstall` may take, in milliseconds. Default: 5 seconds. */
+  beforeInstallTimeoutMs?: number;
   /** Windows: run the installer without its window on "restart and update". Default: `false`. */
   isSilentInstall?: boolean;
   /** Set `false` when the server mishandles multi-range requests (differential downloads). Default: the engine decides. */

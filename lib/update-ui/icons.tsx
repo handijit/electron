@@ -49,4 +49,14 @@ const UpgradeIcon = icon(
   <path d="M8 14.25A6.25 6.25 0 1 0 8 1.75a6.25 6.25 0 0 0 0 12.5Zm0-3.5v-5.5m0 0L5.5 7.75M8 5.25l2.5 2.5" />
 );
 
-export { CheckIcon, DownloadIcon, RestartIcon, UpgradeIcon, WarningIcon };
+/** A cross: close. */
+const CloseIcon = icon(<path d="m4 4 8 8m0-8-8 8" />);
+
+export {
+  CheckIcon,
+  CloseIcon,
+  DownloadIcon,
+  RestartIcon,
+  UpgradeIcon,
+  WarningIcon,
+};

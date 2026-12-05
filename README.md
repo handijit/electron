@@ -19,17 +19,17 @@ with a minimum-version gate.
 
 ## Entries
 
-| Entry                                | Runs in | Peers it needs                                                      | What                                                                            |
-| ------------------------------------ | ------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `@handijitcom/electron`              | any     | —                                                                   | `defineContract`, channel lists, constants, guards, types                       |
-| `@handijitcom/electron/main`         | main    | `electron`, `zod`                                                   | `startApp` and every piece of it, stores, window state, logger, theme, printing |
-| `@handijitcom/electron/preload`      | preload | `electron`                                                          | `exposeBridge`, `withUpdateChannels`, `UPDATE_CHANNELS`, `AUTH_CHANNELS`        |
-| `@handijitcom/electron/renderer`     | page    | —                                                                   | `createClient`, `log`, theme, `updateClient`, `getAuthStore`                    |
-| `@handijitcom/electron/auth`         | main    | `electron`, `zod`, `@handijitcom/api-client`                        | `createAuth`, `authContract`                                                    |
-| `@handijitcom/electron/auth-react`   | page    | `react`                                                             | `useAuth`                                                                       |
-| `@handijitcom/electron/update`       | main    | `electron`, `zod`, `@handijitcom/api-client` (+ `electron-updater`) | `createUpdater`, `registerUpdateIpc`, `updateContract`                          |
-| `@handijitcom/electron/update-react` | page    | `react`                                                             | `useUpdate`                                                                     |
-| `@handijitcom/electron/update-ui`    | page    | `react`, `@handijitcom/ui`                                          | `UpdateButton`, `UpdateGate` (+ `@handijitcom/electron/styles.css`)             |
+| Entry                                | Runs in | Peers it needs                                                      | What                                                                                |
+| ------------------------------------ | ------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `@handijitcom/electron`              | any     | —                                                                   | `defineContract`, channel lists, constants, guards, types                           |
+| `@handijitcom/electron/main`         | main    | `electron`, `zod`                                                   | `startApp` and every piece of it, stores, window state, logger, theme, printing     |
+| `@handijitcom/electron/preload`      | preload | `electron`                                                          | `exposeBridge`, `withUpdateChannels`, `UPDATE_CHANNELS`, `AUTH_CHANNELS`            |
+| `@handijitcom/electron/renderer`     | page    | —                                                                   | `createClient`, `log`, theme, `updateClient`, `getAuthStore`                        |
+| `@handijitcom/electron/auth`         | main    | `electron`, `zod`, `@handijitcom/api-client`                        | `createAuth`, `authContract`                                                        |
+| `@handijitcom/electron/auth-react`   | page    | `react`                                                             | `useAuth`                                                                           |
+| `@handijitcom/electron/update`       | main    | `electron`, `zod`, `@handijitcom/api-client` (+ `electron-updater`) | `createUpdater`, `registerUpdateIpc`, `updateContract`                              |
+| `@handijitcom/electron/update-react` | page    | `react`                                                             | `useUpdate`                                                                         |
+| `@handijitcom/electron/update-ui`    | page    | `react`, `@handijitcom/ui`                                          | `UpdateBanner`, `UpdateButton`, `UpdateGate` (+ `@handijitcom/electron/styles.css`) |
 
 Peer ranges: `electron >=43.0.0 <46.0.0`, `zod ^4`, `@handijitcom/api-client ^1`,
 `electron-updater ^6.8`, `react >=18` (tested on 18 and 19), `@handijitcom/ui ^3`.
@@ -422,14 +422,25 @@ exposeBridge(withUpdateChannels(channels));
 import "@handijitcom/ui/tokens.css";
 import "@handijitcom/ui/styles.css";
 import "@handijitcom/electron/styles.css";
-import { UpdateButton, UpdateGate } from "@handijitcom/electron/update-ui";
+import {
+  UpdateBanner,
+  UpdateButton,
+  UpdateGate,
+} from "@handijitcom/electron/update-ui";
 
-<UpdateGate productName="Notes">
-  <header>
-    Notes <UpdateButton />
-  </header>
-  <Routes />
-</UpdateGate>;
+<>
+  <UpdateGate productName="Notes">
+    <header>
+      Notes <UpdateButton />
+    </header>
+    <Routes />
+  </UpdateGate>
+  {/* Every screen, the sign-in screen too: "Yeni sürüm (1.5.0) hazır". */}
+  <UpdateBanner
+    releaseNotesUrl="https://example.com/notes/releases"
+    checkRequest={checkRequest}
+  />
+</>;
 ```
 
 Han Dijit programs pass
@@ -460,7 +471,15 @@ verdicts `ok`, `recommended`, `required`, error codes `OFFLINE`, `SERVER`, `INVA
 Turkish; `errorMessages` replaces them, `labels` replaces the component texts).
 
 `UpdateGate` covers the window while the verdict is `required` and keeps the program mounted
-behind it, `inert`. `UpdateButton` renders nothing while there is nothing to do;
+behind it, `inert`. `UpdateBanner` is the notice of every screen: a card in a corner
+(`placement`, `inset`) that never blocks the program, with "Güncelle" and the release notes
+(`releaseNotesUrl`) when a version is published, the progress while it downloads, "Yeniden
+başlat ve kur" when it is ready and the failure with a retry; "Sonra" hides it until there is
+something new. Change `checkRequest` (a counter) when the user asks for a check from a menu: the
+banner runs it and answers "checking", "up to date" (for `upToDateMs`) or why not. It draws
+nothing while an update is required. `createUpdater({ beforeInstall })` runs before the program
+quits to install (save settings, drafts), for at most `beforeInstallTimeoutMs` (5 s); a hook that
+fails or hangs never stops the install. `UpdateButton` renders nothing while there is nothing to do;
 `isAlwaysVisible` makes it a settings-page control. Both draw with `@handijitcom/ui` 3 and its
 tokens; `useUpdate()` gives a program with its own design the same state.
 

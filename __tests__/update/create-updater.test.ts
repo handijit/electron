@@ -698,6 +698,60 @@ describe("createUpdater: install", () => {
     });
   });
 
+  test("should let the program save before it quits to install", async () => {
+    const saved = deferred<void>();
+    const beforeInstall = vi.fn(() => saved.promise);
+    const { engine, updater } = await downloadedUpdater({ beforeInstall });
+    expect((await updater.install()).isInstallPending).toBe(true);
+    await updater.install();
+    expect(beforeInstall).toHaveBeenCalledTimes(1);
+    expect(engine.quitAndInstall).not.toHaveBeenCalled();
+    saved.resolve();
+    await flush();
+    expect(engine.quitAndInstall).toHaveBeenCalledTimes(1);
+  });
+
+  test("should install anyway when saving fails or takes too long", async () => {
+    const failing = await downloadedUpdater({
+      beforeInstall: () => {
+        throw new Error("disk full");
+      },
+    });
+    await failing.updater.install();
+    await flush();
+    expect(failing.engine.quitAndInstall).toHaveBeenCalledTimes(1);
+    expect(failing.log.warn).toHaveBeenCalledWith(
+      "beforeInstall failed; installing anyway",
+      expect.objectContaining({ cause: "disk full" })
+    );
+
+    const slow = await downloadedUpdater({
+      beforeInstall: () => new Promise<void>(() => undefined),
+      beforeInstallTimeoutMs: 2000,
+    });
+    await slow.updater.install();
+    await flush();
+    expect(slow.engine.quitAndInstall).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(slow.engine.quitAndInstall).toHaveBeenCalledTimes(1);
+    expect(slow.log.warn).toHaveBeenCalledWith(
+      "beforeInstall took too long; installing anyway"
+    );
+  });
+
+  test("should not quit when the update failed while the program was saving", async () => {
+    const saved = deferred<void>();
+    const { engine, updater } = await downloadedUpdater({
+      beforeInstall: () => saved.promise,
+    });
+    await updater.install();
+    engine.emit("error", errorWith("EACCES"));
+    saved.resolve();
+    await flush();
+    expect(engine.quitAndInstall).not.toHaveBeenCalled();
+    expect(updater.getState().status).toBe("error");
+  });
+
   test("should never restart unasked outside a required update", async () => {
     const { engine, updater } = setup();
     offering(engine);

@@ -7,6 +7,21 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
+### Added
+
+- `UpdateBanner` (`/update-ui`): the update notice of every screen, a card in a corner of the window that
+  never blocks the program. "Yeni sürüm (x.y.z) hazır" with "Güncelle" and an optional release notes link
+  (`releaseNotesUrl`), the download's progress, "Yeniden başlat ve kur" once downloaded and the failure with a
+  retry; "Sonra" hides it until there is something new. `checkRequest` runs a check the user asked for (a menu
+  item) and answers checking, up to date (`upToDateMs`) or why the build cannot update itself. `placement` and
+  `inset` move it; it draws nothing while an update is required (`UpdateGate` covers the window).
+- `createUpdater({ beforeInstall, beforeInstallTimeoutMs })`: a hook that runs before the program quits to
+  install a downloaded update (save settings, a draft), waited for at most 5 seconds by default; a failing or
+  hanging hook is logged and the install goes on.
+- `UpdateLabels`: the banner's texts (`bannerAvailable`, `bannerUpdate`, `bannerInstall`, `releaseNotes`, …).
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
@@ -96,7 +111,8 @@ First release. Ports `@handijit/electron` 1.1.1, `@handijit/auth` 1.0.2 and
 - The real-Electron smoke tests and screenshot scripts of the old packages: this package has
   unit tests only.
 
-[Unreleased]: https://github.com/handijit/electron/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/handijit/electron/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/handijit/electron/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/handijit/electron/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/handijit/electron/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/handijit/electron/releases/tag/v1.0.0

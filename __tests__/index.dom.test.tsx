@@ -21,6 +21,7 @@ describe("@handijitcom/electron/update-ui", () => {
   test("should expose exactly the documented surface", () => {
     expect(Object.keys(updateUi).sort()).toEqual([
       "DEFAULT_UPDATE_LABELS",
+      "UpdateBanner",
       "UpdateButton",
       "UpdateGate",
     ]);

@@ -54,6 +54,7 @@ const DEFAULT_RATE_LIMIT_PAUSE_SECONDS = 600;
 const INSTALL_GUARD_MS = 30_000;
 
 const DEFAULT_POLICY_TIMEOUT_MS = 10_000;
+const DEFAULT_BEFORE_INSTALL_TIMEOUT_MS = 5000;
 
 const OPERATING_SYSTEMS: Readonly<Record<string, "windows" | "macos">> = {
   win32: "windows",
@@ -154,6 +155,11 @@ const createUpdater = (options: UpdaterOptions): Updater => {
     options.requiredCacheTtlMs,
     0,
     DEFAULT_REQUIRED_TTL_MS
+  );
+  const beforeInstallTimeoutMs = durationOr(
+    options.beforeInstallTimeoutMs,
+    0,
+    DEFAULT_BEFORE_INSTALL_TIMEOUT_MS
   );
   const isAutoDownload = options.autoDownload ?? false;
   const now = options.now ?? Date.now;
@@ -335,6 +341,37 @@ const createUpdater = (options: UpdaterOptions): Updater => {
     scheduleRequiredRetry();
   };
 
+  const quitAndInstall = (): void => {
+    // The hook ran while something else happened: a failure, a disposal, a guard that expired.
+    if (!isInstalling || isDisposed || activity.status !== "downloaded") return;
+    log.info("restarting to install the update");
+    try {
+      engine.quitAndInstall(options.isSilentInstall ?? false, true);
+    } catch (cause) {
+      fail(cause);
+    }
+  };
+
+  // The program's own last words before the restart; never a reason not to install.
+  const prepareInstall = async (
+    hook: () => Promise<void> | void
+  ): Promise<void> => {
+    let timer: NodeJS.Timeout | undefined;
+    const limit = new Promise<void>((done) => {
+      timer = later(() => {
+        log.warn("beforeInstall took too long; installing anyway");
+        done();
+      }, beforeInstallTimeoutMs);
+    });
+    try {
+      await Promise.race([Promise.resolve().then(hook), limit]);
+    } catch (cause) {
+      log.warn("beforeInstall failed; installing anyway", about(cause));
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   const beginInstall = (): void => {
     if (isInstalling) return;
     isInstalling = true;
@@ -345,12 +382,12 @@ const createUpdater = (options: UpdaterOptions): Updater => {
       publish();
     }, INSTALL_GUARD_MS);
     publish();
-    log.info("restarting to install the update");
-    try {
-      engine.quitAndInstall(options.isSilentInstall ?? false, true);
-    } catch (cause) {
-      fail(cause);
+    const hook = options.beforeInstall;
+    if (hook === undefined) {
+      quitAndInstall();
+      return;
     }
+    void prepareInstall(hook).then(quitAndInstall);
   };
 
   const onDownloaded = (raw: unknown): void => {

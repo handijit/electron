@@ -48,6 +48,30 @@ type UpdateLabels = {
   downloadManually: string;
   /** The heading of the gate's error box. */
   errorTitle: string;
+  /** The accessible name of the banner. */
+  bannerRegion: string;
+  /** The banner's heading when a version can be downloaded. */
+  bannerAvailable: (version: string) => string;
+  /** The banner's heading while the version downloads. */
+  bannerDownloading: (version: string) => string;
+  /** The banner's heading once the version is downloaded. */
+  bannerDownloaded: (version: string) => string;
+  /** The banner's note once the version is downloaded. */
+  bannerRestartNote: string;
+  /** The banner's button that downloads the version. */
+  bannerUpdate: string;
+  /** The banner's button that restarts into the downloaded version. */
+  bannerInstall: string;
+  /** The banner's button that hides it until something changes. */
+  bannerLater: string;
+  /** The banner's close button. */
+  bannerClose: string;
+  /** The banner's link to the release notes. */
+  releaseNotes: string;
+  /** The banner while a check the user asked for runs. */
+  bannerChecking: string;
+  /** The banner after a check the user asked for found nothing newer. */
+  bannerUpToDate: (version: string) => string;
 };
 
 const DEFAULT_UPDATE_LABELS: Readonly<UpdateLabels> = {
@@ -80,6 +104,19 @@ const DEFAULT_UPDATE_LABELS: Readonly<UpdateLabels> = {
     "Bu kurulum kendini güncelleyemiyor. Yeni sürümü indirip kurun; verileriniz yerinde kalır.",
   downloadManually: "Yeni sürümü indir",
   errorTitle: "Güncellenemedi",
+  bannerRegion: "Program güncellemesi",
+  bannerAvailable: (version) => `Yeni sürüm (${version}) hazır`,
+  bannerDownloading: (version) => `Yeni sürüm (${version}) indiriliyor`,
+  bannerDownloaded: (version) => `Yeni sürüm (${version}) kurulmaya hazır`,
+  bannerRestartNote:
+    "Program kapanıp yeni sürümle yeniden açılacak. Kaydetmediğiniz bir iş varsa önce kaydedin.",
+  bannerUpdate: "Güncelle",
+  bannerInstall: "Yeniden başlat ve kur",
+  bannerLater: "Sonra",
+  bannerClose: "Kapat",
+  releaseNotes: "Sürüm notları",
+  bannerChecking: "Güncellemeler denetleniyor…",
+  bannerUpToDate: (version) => `Program güncel (${version})`,
 };
 
 export type { UpdateLabels };
