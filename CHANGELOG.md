@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-13
+
+### Changed
+
+- Channel names accept one dot in the area (`module.record:action`, e.g. `party.account:list`), the
+  record channel form of ORTAK §10 that `@handijitcom/engine-kit` 1.3 generates.
+
 ## [1.3.0] - 2026-12-05
 
 ### Added

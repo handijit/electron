@@ -87,6 +87,8 @@ describe("isChannelName", () => {
     "a1:b2",
     "core-log:write",
     "sync-2:finished-3",
+    "party.account:list",
+    "work-order.line-item:save",
   ])("should accept %s", (name) => {
     expect(isChannelName(name)).toBe(true);
   });
@@ -105,6 +107,12 @@ describe("isChannelName", () => {
     "1notes:list",
     "notes :list",
     "notes_list:x",
+    "party.account.x:list",
+    ".account:list",
+    "party.:list",
+    "party.Account:list",
+    "party.1x:list",
+    "notes:list.x",
   ])("should refuse %j", (name) => {
     expect(isChannelName(name)).toBe(false);
   });
@@ -125,7 +133,7 @@ describe("collectChannels", () => {
       collectChannels({ invoke: { Bad: true }, events: {} }, "myCaller")
     ).toThrow(
       new TypeError(
-        'myCaller: channel "Bad" must be "area:action" in kebab-case, like "settings:set-theme"'
+        'myCaller: channel "Bad" must be "area:action" in kebab-case (the area may be "module.record"), like "settings:set-theme"'
       )
     );
   });

@@ -68,7 +68,8 @@ export const contract = defineContract({
 export type AppContract = typeof contract;
 ```
 
-Channel names are `area:action` in kebab-case. `defineContract` throws at start-up on a
+Channel names are `area:action` in kebab-case; the area may be `module.record` with one dot
+(the record channels of `@handijitcom/engine-kit`, e.g. `party.account:list`). `defineContract` throws at start-up on a
 malformed name, on a name used both as a request and as an event, and on the reserved `core-`
 area.
 
