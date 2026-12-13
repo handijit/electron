@@ -7,6 +7,16 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-13
+
+### Added
+
+- **`createTray({ icon, tooltip?, items?, onOpen?, openLabel?, onQuit?, quitLabel? })`** in
+  `/main`: the program's icon in the system tray, with the program's items between "Aç" and
+  "Çıkış", a click on the icon showing the window, and `setItems`, `setTooltip`,
+  `isDestroyed` and `dispose`: the tray `@handijitcom/app-kit/main`'s `bindSchedulerTray` takes.
+  Types `AppTray`, `TrayMenuItem`, `TrayOptions`.
+
 ## [1.4.0] - 2026-12-13
 
 ### Changed

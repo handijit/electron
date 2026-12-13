@@ -61,6 +61,7 @@ const EXPECTED_MAIN = [
   "createSecureWindow",
   "createSettingsStore",
   "createThemeBridge",
+  "createTray",
   "createUrlPolicy",
   "createWindowState",
   "ENFORCED_WEB_PREFERENCES",

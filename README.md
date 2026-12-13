@@ -19,17 +19,17 @@ with a minimum-version gate.
 
 ## Entries
 
-| Entry                                | Runs in | Peers it needs                                                      | What                                                                                |
-| ------------------------------------ | ------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `@handijitcom/electron`              | any     | —                                                                   | `defineContract`, channel lists, constants, guards, types                           |
-| `@handijitcom/electron/main`         | main    | `electron`, `zod`                                                   | `startApp` and every piece of it, stores, window state, logger, theme, printing     |
-| `@handijitcom/electron/preload`      | preload | `electron`                                                          | `exposeBridge`, `withUpdateChannels`, `UPDATE_CHANNELS`, `AUTH_CHANNELS`            |
-| `@handijitcom/electron/renderer`     | page    | —                                                                   | `createClient`, `log`, theme, `updateClient`, `getAuthStore`                        |
-| `@handijitcom/electron/auth`         | main    | `electron`, `zod`, `@handijitcom/api-client`                        | `createAuth`, `authContract`                                                        |
-| `@handijitcom/electron/auth-react`   | page    | `react`                                                             | `useAuth`                                                                           |
-| `@handijitcom/electron/update`       | main    | `electron`, `zod`, `@handijitcom/api-client` (+ `electron-updater`) | `createUpdater`, `registerUpdateIpc`, `updateContract`                              |
-| `@handijitcom/electron/update-react` | page    | `react`                                                             | `useUpdate`                                                                         |
-| `@handijitcom/electron/update-ui`    | page    | `react`, `@handijitcom/ui`                                          | `UpdateBanner`, `UpdateButton`, `UpdateGate` (+ `@handijitcom/electron/styles.css`) |
+| Entry                                | Runs in | Peers it needs                                                      | What                                                                                  |
+| ------------------------------------ | ------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `@handijitcom/electron`              | any     | —                                                                   | `defineContract`, channel lists, constants, guards, types                             |
+| `@handijitcom/electron/main`         | main    | `electron`, `zod`                                                   | `startApp` and every piece of it, stores, window state, logger, theme, printing, tray |
+| `@handijitcom/electron/preload`      | preload | `electron`                                                          | `exposeBridge`, `withUpdateChannels`, `UPDATE_CHANNELS`, `AUTH_CHANNELS`              |
+| `@handijitcom/electron/renderer`     | page    | —                                                                   | `createClient`, `log`, theme, `updateClient`, `getAuthStore`                          |
+| `@handijitcom/electron/auth`         | main    | `electron`, `zod`, `@handijitcom/api-client`                        | `createAuth`, `authContract`                                                          |
+| `@handijitcom/electron/auth-react`   | page    | `react`                                                             | `useAuth`                                                                             |
+| `@handijitcom/electron/update`       | main    | `electron`, `zod`, `@handijitcom/api-client` (+ `electron-updater`) | `createUpdater`, `registerUpdateIpc`, `updateContract`                                |
+| `@handijitcom/electron/update-react` | page    | `react`                                                             | `useUpdate`                                                                           |
+| `@handijitcom/electron/update-ui`    | page    | `react`, `@handijitcom/ui`                                          | `UpdateBanner`, `UpdateButton`, `UpdateGate` (+ `@handijitcom/electron/styles.css`)   |
 
 Peer ranges: `electron >=43.0.0 <46.0.0`, `zod ^4`, `@handijitcom/api-client ^1`,
 `electron-updater ^6.8`, `react >=18` (tested on 18 and 19), `@handijitcom/ui ^3`.
@@ -267,6 +267,26 @@ import { withWhitePaper } from "@handijitcom/electron/main";
 const pdf = await withWhitePaper(webContents, () =>
   webContents.printToPDF({ printBackground: true })
 );
+```
+
+## The tray
+
+The program stays open in the system tray while its window is closed (REFERANS rule 9).
+`createTray` puts its icon there once the app is ready: the program's items between "Aç"
+(`onOpen`, also a click on the icon on Windows and Linux) and "Çıkış" (`onQuit`), and a tooltip.
+`@handijitcom/app-kit/main`'s `bindSchedulerTray` writes its jobs into it.
+
+```ts
+import { createTray } from "@handijitcom/electron/main";
+
+const tray = createTray({
+  icon: join(resources, "trayTemplate.png"),
+  tooltip: "Han Dijit Oto Servis",
+  onOpen: showWindow,
+  onQuit: () => app.quit(),
+});
+bindSchedulerTray({ scheduler, tray, programName });
+// tray.setItems(items), tray.setTooltip(text), tray.isDestroyed(), tray.dispose()
 ```
 
 ## Sign in with the browser (`/auth`)

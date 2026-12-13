@@ -81,6 +81,29 @@ class FakeBrowserWindow extends EventEmitter {
   }
 }
 
+class FakeTray extends EventEmitter {
+  static instances: FakeTray[] = [];
+  readonly icon: unknown;
+  destroyed = false;
+  setToolTip = vi.fn();
+  setContextMenu = vi.fn();
+  isDestroyed = vi.fn((): boolean => this.destroyed);
+  destroy = vi.fn(() => {
+    this.destroyed = true;
+  });
+
+  constructor(icon: unknown) {
+    super();
+    this.icon = icon;
+    FakeTray.instances.push(this);
+  }
+}
+
+/** `Menu.buildFromTemplate` answers the template it was given, so a test reads the menu. */
+const Menu = {
+  buildFromTemplate: vi.fn((template: unknown[]) => ({ template })),
+};
+
 const paths: Record<string, string> = {};
 
 const app = Object.assign(new EventEmitter(), {
@@ -142,6 +165,8 @@ const allContents: FakeWebContents[] = [];
 const fakeElectron = {
   app,
   BrowserWindow: FakeBrowserWindow,
+  Tray: FakeTray,
+  Menu,
   nativeTheme,
   ipcMain,
   protocol,
@@ -179,6 +204,7 @@ const resetElectron = (): void => {
     fakeElectron.webContents,
     fakeElectron.safeStorage,
     screen,
+    Menu,
   ]) {
     for (const value of Object.values(part))
       if (isMock(value)) value.mockReset();
@@ -187,6 +213,7 @@ const resetElectron = (): void => {
   FakeBrowserWindow.fromWebContents.mockReset();
   FakeBrowserWindow.instances.length = 0;
   FakeBrowserWindow.loadFailure = null;
+  FakeTray.instances.length = 0;
   for (const emitter of [app, nativeTheme, fakeElectron.powerMonitor]) {
     emitter.removeAllListeners();
   }
@@ -207,6 +234,7 @@ export {
   createWebContents,
   fakeElectron,
   FakeBrowserWindow,
+  FakeTray,
   handlers,
   paths,
   protocolHandlers,

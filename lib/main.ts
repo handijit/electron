@@ -62,6 +62,8 @@ import type {
   WindowStateStore,
 } from "./main/window-state";
 
+import { createTray } from "./main/tray";
+import type { AppTray, TrayMenuItem, TrayOptions } from "./main/tray";
 export {
   acquireSingleInstance,
   buildContentSecurityPolicy,
@@ -72,6 +74,7 @@ export {
   createSecureWindow,
   createSettingsStore,
   createThemeBridge,
+  createTray,
   createUrlPolicy,
   createWindowState,
   ENFORCED_WEB_PREFERENCES,
@@ -92,6 +95,7 @@ export {
 };
 export type {
   AppContext,
+  AppTray,
   AppProtocolOptions,
   CaptureUncaughtErrorsOptions,
   ContentSecurityPolicyOptions,
@@ -119,6 +123,8 @@ export type {
   StartAppOptions,
   ThemeBridge,
   ThemePreferenceStore,
+  TrayMenuItem,
+  TrayOptions,
   UrlPolicy,
   UrlPolicyOptions,
   WindowBounds,
