@@ -87,6 +87,27 @@ describe("installTest", () => {
     ).rejects.toThrow(message);
   });
 
+  test("should read a runner without any uninstall entry as not installed", async () => {
+    const exe = `${EXE_A}\\Han Dijit Ornek.exe`;
+    let asked = 0;
+    const { system } = fakeSystem({
+      platform: "win32",
+      files: { "/p/package.json": JSON.stringify(PACKAGE), [exe]: "" },
+      run: (call) => {
+        if (call.command !== "powershell") return {};
+        asked += 1;
+        // The registry key does not exist yet: PowerShell fails and prints nothing.
+        if (asked === 1)
+          return { status: 1, stdout: "", stderr: "PathNotFound" };
+        return {
+          stdout: JSON.stringify(entry(asked === 2 ? "1.0.0" : "1.0.1", EXE_A)),
+        };
+      },
+    });
+    await installTest(system, [A, B], async () => undefined);
+    expect(asked).toBe(3);
+  });
+
   test("should run on Windows with two installers named by version", async () => {
     await expect(
       installTest(fakeSystem().system, [A, B], async () => undefined)

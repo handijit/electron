@@ -16,17 +16,13 @@ const installed = (
   productName: string
 ): UninstallEntry | null => {
   const script =
-    "Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' |" +
+    "Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue |" +
     ` Where-Object { $_.DisplayName -eq '${productName.replaceAll("'", "''")}' } |` +
     " Select-Object DisplayVersion, InstallLocation, UninstallString | ConvertTo-Json -Compress";
-  const text = runOrFail(
-    system,
-    "powershell",
-    ["-NoProfile", "-Command", script],
-    {
-      quiet: true,
-    }
-  ).stdout.trim();
+  // A runner with no uninstall entry yet has no such key: that is "not installed", not a failure.
+  const text = system
+    .run("powershell", ["-NoProfile", "-Command", script], { quiet: true })
+    .stdout.trim();
   if (text === "") return null;
   const entry = JSON.parse(text) as unknown;
   if (Array.isArray(entry)) fail(`more than one uninstall entry: ${text}`);

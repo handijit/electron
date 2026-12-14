@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-15
+
+### Fixed
+
+- `handijit-desktop install-test`: a fresh Windows runner, which has no per-user uninstall key
+  yet, reads as "not installed" instead of failing the test (PowerShell's `PathNotFound`).
+
 ## [1.6.0] - 2026-12-15
 
 ### Added
