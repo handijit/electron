@@ -30,6 +30,7 @@ with a minimum-version gate.
 | `@handijitcom/electron/update`       | main    | `electron`, `zod`, `@handijitcom/api-client` (+ `electron-updater`) | `createUpdater`, `registerUpdateIpc`, `updateContract`                                |
 | `@handijitcom/electron/update-react` | page    | `react`                                                             | `useUpdate`                                                                           |
 | `@handijitcom/electron/update-ui`    | page    | `react`, `@handijitcom/ui`                                          | `UpdateBanner`, `UpdateButton`, `UpdateGate` (+ `@handijitcom/electron/styles.css`)   |
+| `@handijitcom/electron/build`        | Node    | —                                                                   | `createBuilderConfig`, `resolveBuildTarget`, release plan, `handijit-desktop` command |
 
 Peer ranges: `electron >=43.0.0 <46.0.0`, `zod ^4`, `@handijitcom/api-client ^1`,
 `electron-updater ^6.8`, `react >=18` (tested on 18 and 19), `@handijitcom/ui ^3`.
@@ -288,6 +289,56 @@ const tray = createTray({
 bindSchedulerTray({ scheduler, tray, programName });
 // tray.setItems(items), tray.setTooltip(text), tray.isDestroyed(), tray.dispose()
 ```
+
+## A program's build, release and tests (`/build`, `handijit-desktop`)
+
+Every Han Dijit program builds, tests and releases the same way, so the code lives here once
+(FAZ5 P8) instead of in each program. The program's identity is its package.json: `name` is the
+slug (`oto-servis`), `productName` the ASCII name people see, `handijitProgram.smoke` what the
+first screen shows.
+
+```js
+// electron-builder.config.mjs
+import { createBuilderConfig } from "@handijitcom/electron/build";
+import pkg from "./package.json" with { type: "json" };
+
+export default createBuilderConfig({
+  pkg,
+  env: process.env,
+  platform: process.platform,
+});
+```
+
+```ts
+// electron.vite.config.ts: the target reaches main only
+import { resolveBuildTarget } from "@handijitcom/electron/build";
+// main: { define: { __BUILD_TARGET__: JSON.stringify(resolveBuildTarget(process.env)) } }
+```
+
+- `createBuilderConfig`: `<slug>-<version>-<os>-<arch>.<ext>` artifacts, the fuses of
+  ELECTRON_APP section 12, the D35 logo files `build/identity/<slug>.icns|.ico`, macOS dmg + zip
+  (arm64, x64; Developer ID and notarization with `DESKTOP_MAC_SIGN=1`, ad-hoc otherwise),
+  Windows x64 NSIS per user and unsigned (D34), data kept on uninstall (D33), the generic feed
+  `https://indir.handijit.com/<slug>/`.
+- `resolveBuildTarget(env)`: `local` (offline local trial licence, test hooks) unless
+  `HANDIJIT_TARGET=production` (handijit over https, no test hook).
+- `programUrls(slug)`, `updatePolicyUrl(apiBaseUrl, slug)`; `/update`'s
+  `startProgramUpdater({ slug, apiBaseUrl, engine, context })` wires the updater with them.
+- `/main`'s `applyTestDataSwitch(target.testHooks)`: a local build keeps its data under
+  `--handijit-app-data=<folder>` (the smoke and e2e tests).
+
+The command, from the program's folder:
+
+| Command                                         | What                                                                                                                                                                                     |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `handijit-desktop release [--dry-run]`          | The local release on the owner's Mac: version and CHANGELOG, production build, signed and notarized macOS, unsigned Windows, fuses, checksums, upload in the safe order, draft records   |
+| `handijit-desktop smoke [--app <executable>]`   | Starts the built `out/` (or a packaged program) with a temporary data folder and reads the first screen over CDP: the expected texts, no Node in the page, the bridge `invoke`/`on` only |
+| `handijit-desktop install-test <A.exe> <B.exe>` | Windows CI: silent install, smoke, the higher version installed over it as the updater does (`/S --updated`), smoke again                                                                |
+| `handijit-desktop check-fuses <app or exe>…`    | Reads the packaged fuses back and fails on any difference                                                                                                                                |
+
+Release secrets come from the environment only (`DESKTOP_MAC_SIGN`, `APPLE_API_KEY`,
+`APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, `CSC_NAME`, `RELEASE_API_TOKEN`, `RELEASE_SSH_HOST`) and
+are never written or printed.
 
 ## Sign in with the browser (`/auth`)
 

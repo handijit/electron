@@ -1,5 +1,6 @@
 // The main process: windows and their state, protocol, IPC, stores, logging, theme and printing.
 import { registerAppProtocol, registerAppScheme } from "./main/app-protocol";
+import applyTestDataSwitch from "./main/test-data-switch";
 import type { AppProtocolOptions } from "./main/app-protocol";
 import captureUncaughtErrors from "./main/capture-uncaught-errors";
 import type { CaptureUncaughtErrorsOptions } from "./main/capture-uncaught-errors";
@@ -66,6 +67,7 @@ import { createTray } from "./main/tray";
 import type { AppTray, TrayMenuItem, TrayOptions } from "./main/tray";
 export {
   acquireSingleInstance,
+  applyTestDataSwitch,
   buildContentSecurityPolicy,
   captureUncaughtErrors,
   createEmitter,

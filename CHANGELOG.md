@@ -7,6 +7,19 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-15
+
+### Added
+
+- **`/build` entry** (Node only) and the **`handijit-desktop` command**: one copy of a Han Dijit
+  program's build, release and packaged tests, moved here from the programs (FAZ5 P8):
+  `createBuilderConfig`, `resolveBuildTarget`, `readProgram`, `programUrls`, `updatePolicyUrl`,
+  `ELECTRON_FUSES`, the release plan (`checkVersion`, `releaseFiles`, `parseChannelFile`,
+  `planUpload`, `releaseRecords`, `crossCheckChannelFiles`), and the commands `release`, `smoke`,
+  `install-test` and `check-fuses`.
+- `/update`: `startProgramUpdater({ slug, apiBaseUrl, engine, context })`.
+- `/main`: `applyTestDataSwitch(enabled)`; shared `TEST_DATA_SWITCH`.
+
 ## [1.5.0] - 2026-12-13
 
 ### Added

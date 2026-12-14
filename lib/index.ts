@@ -13,6 +13,7 @@ import defineContract from "./shared/define-contract";
 import { isAuthState, isSignInResult } from "./shared/is-auth-state";
 import isUpdateState from "./shared/is-update-state";
 import LOG_LEVELS from "./shared/log-levels.constants";
+import TEST_DATA_SWITCH from "./shared/test-data-switch.constants";
 import {
   THEME_ATTRIBUTE,
   THEME_PREFERENCES,
@@ -88,6 +89,7 @@ export {
   isSignInResult,
   isUpdateState,
   LOG_LEVELS,
+  TEST_DATA_SWITCH,
   THEME_ATTRIBUTE,
   THEME_PREFERENCES,
   THEME_STORAGE_KEY,

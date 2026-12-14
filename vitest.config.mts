@@ -27,6 +27,7 @@ export default mergeConfig(
       "lib/update.ts",
       "lib/update-react.ts",
       "lib/update-ui.ts",
+      "lib/build.ts",
       "lib/types/**",
     ],
   }),

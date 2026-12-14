@@ -19,6 +19,7 @@ vi.mock("electron", () => ({
 
 import * as shared from "@handijitcom/electron";
 import * as auth from "@handijitcom/electron/auth";
+import * as build from "@handijitcom/electron/build";
 import * as main from "@handijitcom/electron/main";
 import * as preload from "@handijitcom/electron/preload";
 import * as renderer from "@handijitcom/electron/renderer";
@@ -40,6 +41,7 @@ const EXPECTED_SHARED = [
   "isSignInResult",
   "isUpdateState",
   "LOG_LEVELS",
+  "TEST_DATA_SWITCH",
   "THEME_ATTRIBUTE",
   "THEME_PREFERENCES",
   "THEME_STORAGE_KEY",
@@ -53,6 +55,7 @@ const EXPECTED_SHARED = [
 
 const EXPECTED_MAIN = [
   "acquireSingleInstance",
+  "applyTestDataSwitch",
   "buildContentSecurityPolicy",
   "captureUncaughtErrors",
   "createEmitter",
@@ -122,8 +125,31 @@ const EXPECTED_UPDATE = [
   "createUpdateHandlers",
   "createUpdater",
   "registerUpdateIpc",
+  "startProgramUpdater",
   "updateContract",
   "updateStateSchema",
+] as const;
+
+const EXPECTED_BUILD = [
+  "artifactName",
+  "BUILD_TARGET_VARIABLE",
+  "checkVersion",
+  "createBuilderConfig",
+  "createNodeSystem",
+  "crossCheckChannelFiles",
+  "ELECTRON_FUSES",
+  "EXPECTED_FUSE_STATES",
+  "parseChangelog",
+  "parseChannelFile",
+  "planUpload",
+  "programUrls",
+  "readProgram",
+  "releaseFiles",
+  "releaseRecords",
+  "resolveBuildTarget",
+  "runCli",
+  "updatePolicyUrl",
+  "wrongFuses",
 ] as const;
 
 const sorted = (names: readonly string[]): string[] => [...names].sort();
@@ -210,5 +236,11 @@ describe("@handijitcom/electron/update", () => {
     expect(Object.keys(update.updateContract.invoke).sort()).toEqual(
       Object.keys(shared.UPDATE_CHANNELS.invoke).sort()
     );
+  });
+});
+
+describe("@handijitcom/electron/build", () => {
+  test("should expose exactly the documented surface", () => {
+    expect(Object.keys(build).sort()).toEqual(sorted(EXPECTED_BUILD));
   });
 });

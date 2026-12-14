@@ -15,6 +15,7 @@ const ENTRIES = [
   "update",
   "update-react",
   "update-ui",
+  "build",
 ];
 
 // Peers, Node's own modules and this package's other entries are never bundled. An entry that

@@ -1,0 +1,66 @@
+import { describe, expect, test, vi } from "vitest";
+
+const calls = vi.hoisted(() => ({
+  release: vi.fn(async () => undefined),
+  smoke: vi.fn(async () => undefined),
+  installTest: vi.fn(
+    async (
+      _system: unknown,
+      _args: unknown,
+      run: (exe: string) => Promise<void>
+    ) => run("C:\\a.exe")
+  ),
+  checkFuses: vi.fn(),
+}));
+vi.mock("../../lib/tooling/cli/release", () => ({ release: calls.release }));
+vi.mock("../../lib/tooling/cli/smoke", () => ({ smoke: calls.smoke }));
+vi.mock("../../lib/tooling/cli/install-test", () => ({
+  installTest: calls.installTest,
+}));
+vi.mock("../../lib/tooling/cli/check-fuses", () => ({
+  checkFuses: calls.checkFuses,
+}));
+
+import { runCli } from "../../lib/tooling/cli/run-cli";
+import { CommandError } from "../../lib/tooling/cli/system";
+import { fakeSystem } from "../helpers/fake-system";
+
+describe("runCli", () => {
+  test("should run each command and answer 0", async () => {
+    const { system } = fakeSystem();
+    expect(await runCli(system, ["release", "--dry-run"])).toBe(0);
+    expect(calls.release).toHaveBeenCalledWith(system, { dryRun: true });
+    expect(await runCli(system, ["smoke"])).toBe(0);
+    expect(calls.smoke).toHaveBeenLastCalledWith(system, {});
+    expect(await runCli(system, ["smoke", "--app", "/A"])).toBe(0);
+    expect(calls.smoke).toHaveBeenLastCalledWith(system, { app: "/A" });
+    expect(await runCli(system, ["install-test", "a", "b"])).toBe(0);
+    expect(calls.smoke).toHaveBeenLastCalledWith(system, { app: "C:\\a.exe" });
+    expect(await runCli(system, ["check-fuses", "A.app"])).toBe(0);
+    expect(calls.checkFuses).toHaveBeenCalledWith(system, ["A.app"]);
+  });
+
+  test("should print the usage for an unknown command", async () => {
+    const { system, errors } = fakeSystem();
+    expect(await runCli(system, [])).toBe(2);
+    expect(errors[0]).toMatch(/^usage: handijit-desktop/);
+  });
+
+  test("should print a command's failure and answer 1", async () => {
+    const { system, errors } = fakeSystem();
+    calls.release.mockRejectedValueOnce(new CommandError("stopped"));
+    expect(await runCli(system, ["release"])).toBe(1);
+    const bug = new Error("bug");
+    calls.release.mockRejectedValueOnce(bug);
+    expect(await runCli(system, ["release"])).toBe(1);
+    const stackless = new Error("no stack");
+    stackless.stack = undefined;
+    calls.release.mockRejectedValueOnce(stackless);
+    await runCli(system, ["release"]);
+    calls.release.mockRejectedValueOnce("text");
+    await runCli(system, ["release"]);
+    expect(errors[0]).toBe("x stopped");
+    expect(errors[1]).toContain("Error: bug");
+    expect(errors.slice(2)).toEqual(["x no stack", "x text"]);
+  });
+});

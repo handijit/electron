@@ -31,6 +31,8 @@ const ALLOWED = {
     "@handijitcom/electron/main",
   ],
   "update-react": ["react", "@handijitcom/electron/renderer"],
+  // Node only: a program's build configuration and the handijit-desktop command.
+  build: ["node:*"],
   "update-ui": [
     "react",
     "react/jsx-runtime",

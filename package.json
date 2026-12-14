@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/electron",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "The core of an Electron desktop program in one dependency-free package: secure windows, the app:// protocol with a strict CSP, a typed Zod IPC contract, settings and secret stores, a redacting logger, silent printing, browser sign-in with RFC 8252 loopback and PKCE, and an electron-updater state machine with a minimum-version gate.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
@@ -118,6 +118,17 @@
       },
       "default": "./build/update-ui.mjs"
     },
+    "./build": {
+      "import": {
+        "types": "./build/build.d.mts",
+        "default": "./build/build.mjs"
+      },
+      "require": {
+        "types": "./build/build.d.ts",
+        "default": "./build/build.cjs"
+      },
+      "default": "./build/build.mjs"
+    },
     "./styles.css": "./build/styles.css",
     "./package.json": "./package.json"
   },
@@ -146,14 +157,21 @@
       ],
       "update-ui": [
         "./build/update-ui.d.ts"
+      ],
+      "build": [
+        "./build/build.d.ts"
       ]
     }
+  },
+  "bin": {
+    "handijit-desktop": "bin/handijit-desktop.mjs"
   },
   "sideEffects": [
     "**/*.css"
   ],
   "files": [
     "build",
+    "bin",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"

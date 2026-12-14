@@ -1,0 +1,93 @@
+import { vi } from "vitest";
+
+import type {
+  DevtoolsSend,
+  RunOptions,
+  RunResult,
+  System,
+} from "../../lib/tooling/cli/system";
+
+type RunCall = {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly options: RunOptions | undefined;
+};
+
+type FakeSystemOptions = {
+  readonly files?: Record<string, string>;
+  readonly dirs?: Record<string, string[]>;
+  readonly platform?: string;
+  readonly env?: Record<string, string | undefined>;
+  /** Answers a run; default exit 0 with no output. */
+  readonly run?: (call: RunCall) => Partial<RunResult> | undefined;
+  readonly fetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  readonly devtools?: (socketUrl: string) => Promise<DevtoolsSend>;
+};
+
+/** A system in memory: files by absolute path, every run and log recorded. */
+const fakeSystem = (options: FakeSystemOptions = {}) => {
+  const files = new Map(Object.entries(options.files ?? {}));
+  const runs: RunCall[] = [];
+  const logs: string[] = [];
+  const errors: string[] = [];
+  const removed: string[] = [];
+  const launched: { command: string; args: readonly string[] }[] = [];
+  const stop = vi.fn();
+  let clock = 0;
+  const system: System = {
+    cwd: "/p",
+    platform: options.platform ?? "darwin",
+    env: options.env ?? {},
+    execPath: "/node",
+    run: (command, args, runOptions) => {
+      const call = { command, args, options: runOptions };
+      runs.push(call);
+      return { status: 0, stdout: "", stderr: "", ...options.run?.(call) };
+    },
+    launch: (command, args) => {
+      launched.push({ command, args });
+      return { stop };
+    },
+    readText: (path) => {
+      const text = files.get(path);
+      if (text === undefined) throw new Error(`no file ${path}`);
+      return text;
+    },
+    exists: (path) =>
+      files.has(path) ||
+      Object.keys(options.dirs ?? {}).some((dir) => dir === path),
+    list: (directory) => options.dirs?.[directory] ?? [],
+    size: (path) => (files.get(path) ?? "").length,
+    sha512: async (path) => `sha-${path.split("/").at(-1) ?? ""}`,
+    tempDir: (prefix) => `/tmp/${prefix}x`,
+    remove: (path) => void removed.push(path),
+    resolve: (id, from) =>
+      from === undefined
+        ? `/p/node_modules/${id}/index.js`
+        : `/p/node_modules/${id}`,
+    load: (id) => `/p/node_modules/${id}/dist/electron`,
+    fetch: (input, init) =>
+      (options.fetch ?? (async () => new Response("", { status: 404 })))(
+        String(input),
+        init
+      ),
+    devtools: options.devtools ?? (async () => async () => undefined),
+    sleep: async (ms) => {
+      clock += ms;
+    },
+    now: () => clock,
+    log: (line) => void logs.push(line),
+    error: (line) => void errors.push(line),
+  };
+  return { system, runs, logs, errors, removed, launched, stop, files };
+};
+
+const PACKAGE = {
+  name: "ornek-program",
+  productName: "Han Dijit Ornek",
+  version: "1.0.0",
+  handijitProgram: { smoke: { expect: ["Bugün"], dismiss: ["Şimdilik geç"] } },
+};
+
+export type { FakeSystemOptions, RunCall };
+export { fakeSystem, PACKAGE };

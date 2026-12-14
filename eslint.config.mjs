@@ -11,6 +11,7 @@ const ENTRIES = [
   "update",
   "update-react",
   "update-ui",
+  "build",
 ];
 
 // One entry reaches another by its published name, never by a relative path (section 21). The
@@ -55,6 +56,13 @@ export default [
         },
       ]),
       "update-ui": entry("update-ui", "renderer"),
+      // Node only (a program's build and the handijit-desktop command): never Electron.
+      build: entry("build", "main", [
+        {
+          group: ["electron"],
+          message: "The build entry runs in Node, never in Electron.",
+        },
+      ]),
     },
   }),
   {
@@ -64,7 +72,7 @@ export default [
     rules: { "no-console": "off" },
   },
   {
-    files: ["scripts/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "bin/**/*.mjs"],
     rules: { "no-console": "off" },
   },
 ];

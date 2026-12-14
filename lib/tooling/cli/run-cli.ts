@@ -1,0 +1,59 @@
+import { checkFuses } from "./check-fuses";
+import { installTest } from "./install-test";
+import { release } from "./release";
+import { smoke } from "./smoke";
+import { CommandError } from "./system";
+import type { System } from "./system";
+
+const USAGE = `usage: handijit-desktop <command>
+  release [--dry-run]             the local release on the owner's Mac
+  smoke [--app <executable>]      the first screen over CDP (built out/ or a packaged program)
+  install-test <installer A> <B>  Windows: install, smoke, update over it, smoke again
+  check-fuses <app or exe>…       the packaged fuses against ELECTRON_APP section 12`;
+
+const valueOf = (args: readonly string[], flag: string): string | undefined => {
+  const index = args.indexOf(flag);
+  return index === -1 ? undefined : args[index + 1];
+};
+
+/**
+ * The `handijit-desktop` command (FAZ5 P8): one copy of a program's release, smoke test, Windows
+ * install test and fuse check for every Han Dijit program. Answers the exit code; a failure
+ * prints its message.
+ */
+const runCli = async (
+  system: System,
+  argv: readonly string[]
+): Promise<number> => {
+  const [command, ...args] = argv;
+  try {
+    switch (command) {
+      case "release":
+        await release(system, { dryRun: args.includes("--dry-run") });
+        return 0;
+      case "smoke": {
+        const app = valueOf(args, "--app");
+        await smoke(system, app === undefined ? {} : { app });
+        return 0;
+      }
+      case "install-test":
+        await installTest(system, args, (exe) => smoke(system, { app: exe }));
+        return 0;
+      case "check-fuses":
+        checkFuses(system, args);
+        return 0;
+      default:
+        system.error(USAGE);
+        return 2;
+    }
+  } catch (error) {
+    system.error(
+      error instanceof CommandError
+        ? `x ${error.message}`
+        : `x ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`
+    );
+    return 1;
+  }
+};
+
+export { runCli };
