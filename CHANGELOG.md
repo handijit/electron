@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-15
+
+### Changed
+
+- The peer `@handijitcom/ui` is `^3.0.0 || ^4.0.0`: a program on ui 4.0 (the status roles)
+  installs without a peer conflict. No code change; the update UI uses no retired tone.
+
 ## [1.6.1] - 2026-12-15
 
 ### Fixed
