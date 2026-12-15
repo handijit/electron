@@ -1,6 +1,11 @@
 // The shared entry: constants, guards and types every process may load. It imports nothing at
 // run time, so a page or a sandboxed preload can use it as well as main.
 import { APP_HOST, APP_SCHEME, APP_URL } from "./shared/app-url.constants";
+import {
+  DOCUMENT_HOST,
+  DOCUMENT_POLICY,
+  DOCUMENT_SCHEME,
+} from "./shared/document-url.constants";
 import AUTH_CHANNELS from "./shared/auth-channels.constants";
 import AUTH_ERROR_CODES from "./shared/auth-error-codes.constants";
 import authErrorMessage from "./shared/auth-error-message";
@@ -77,6 +82,9 @@ export {
   APP_HOST,
   APP_SCHEME,
   APP_URL,
+  DOCUMENT_HOST,
+  DOCUMENT_POLICY,
+  DOCUMENT_SCHEME,
   AUTH_CHANNELS,
   AUTH_ERROR_CODES,
   AUTH_STATUSES,

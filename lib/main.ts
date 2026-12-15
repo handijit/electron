@@ -1,5 +1,13 @@
 // The main process: windows and their state, protocol, IPC, stores, logging, theme and printing.
 import { registerAppProtocol, registerAppScheme } from "./main/app-protocol";
+import {
+  createDocumentPreviews,
+  registerDocumentProtocol,
+} from "./main/document-previews";
+import type {
+  DocumentPreviews,
+  DocumentPreviewsOptions,
+} from "./main/document-previews";
 import applyTestDataSwitch from "./main/test-data-switch";
 import type { AppProtocolOptions } from "./main/app-protocol";
 import captureUncaughtErrors from "./main/capture-uncaught-errors";
@@ -87,7 +95,9 @@ export {
   openExternal,
   printSilently,
   redactText,
+  createDocumentPreviews,
   registerAppProtocol,
+  registerDocumentProtocol,
   registerAppScheme,
   registerCoreHandlers,
   registerHandlers,
@@ -99,6 +109,8 @@ export type {
   AppContext,
   AppTray,
   AppProtocolOptions,
+  DocumentPreviews,
+  DocumentPreviewsOptions,
   CaptureUncaughtErrorsOptions,
   ContentSecurityPolicyOptions,
   CoreHandlersOptions,

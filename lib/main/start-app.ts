@@ -4,7 +4,12 @@ import { app, BrowserWindow, powerMonitor, session } from "electron";
 import { z } from "zod";
 
 import type { Contract, ThemePreference } from "../types";
+import { DOCUMENT_SCHEME } from "../shared/document-url.constants";
 import { registerAppProtocol, registerAppScheme } from "./app-protocol";
+import {
+  createDocumentPreviews,
+  registerDocumentProtocol,
+} from "./document-previews";
 import captureUncaughtErrors from "./capture-uncaught-errors";
 import buildContentSecurityPolicy from "./content-security-policy";
 import type { ContentSecurityPolicyOptions } from "./content-security-policy";
@@ -46,6 +51,11 @@ type AppContext<C extends Contract> = {
    * second launch, a deep link, a notification click, a global shortcut).
    */
   readonly showWindow: () => BrowserWindow;
+  /**
+   * A printout's preview address (`hd-doc://preview/<token>`, 1.7), opened once within a minute,
+   * served with the document's own policy; the window frames it when `documentPreviews` is on.
+   */
+  readonly previewDocument: (html: string) => string;
 };
 
 type DeepLinkOptions<L> = {
@@ -81,6 +91,11 @@ type StartAppOptions<C extends Contract, L> = {
    * frames (allow it with `contentSecurityPolicy.frameSrc`).
    */
   documentPolicies?: Readonly<Record<string, string>>;
+  /**
+   * The window may frame printout previews (`previewDocument`, `hd-doc:` in its `frame-src`).
+   * Default: off.
+   */
+  documentPreviews?: boolean;
   /** Hosts whose `https://` links open in the system browser. Default: none. */
   externalHosts?: readonly string[] | "any-https";
   /** Permissions the app's own pages may use. Default: none. */
@@ -135,8 +150,9 @@ const startApp = async <C extends Contract, L = never>({
   handlers,
   rendererRoot,
   window: windowOptions,
-  contentSecurityPolicy = {},
+  contentSecurityPolicy: givenPolicy = {},
   documentPolicies,
+  documentPreviews = false,
   externalHosts,
   permissions,
   log,
@@ -199,6 +215,15 @@ const startApp = async <C extends Contract, L = never>({
 
   await app.whenReady();
 
+  const contentSecurityPolicy = documentPreviews
+    ? {
+        ...givenPolicy,
+        frameSrc: [...(givenPolicy.frameSrc ?? []), `${DOCUMENT_SCHEME}:`],
+      }
+    : givenPolicy;
+  const previews = createDocumentPreviews();
+  registerDocumentProtocol(previews);
+
   const policy = createUrlPolicy({ externalHosts });
   const devServerUrl = policy.devServerUrl;
   registerAppProtocol({
@@ -255,6 +280,7 @@ const startApp = async <C extends Contract, L = never>({
     theme,
     policy,
     getWindow: () => mainWindow,
+    previewDocument: previews.url,
     showWindow: () => {
       const isMac = process.platform === "darwin";
       // A hidden macOS app (Cmd+H) keeps its windows hidden until the app itself is shown.

@@ -63,7 +63,7 @@ const expectRefusal = async (
 };
 
 describe("registerAppScheme", () => {
-  test("should register app:// as a standard, secure scheme", () => {
+  test("should register app:// and hd-doc:// as standard, secure schemes, in one call", () => {
     registerAppScheme();
     expect(
       fakeElectron.protocol.registerSchemesAsPrivileged
@@ -72,6 +72,7 @@ describe("registerAppScheme", () => {
         scheme: "app",
         privileges: { standard: true, secure: true, supportFetchAPI: true },
       },
+      { scheme: "hd-doc", privileges: { standard: true, secure: true } },
     ]);
   });
 });

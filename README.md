@@ -176,6 +176,20 @@ The renderer loads `app://bundle/mail-frame.html` in a sandboxed frame (`allow-s
 applies to it, and still no script runs. Only an existing file matches a `documentPolicies` path; a
 missing one is a 404, never the app's `index.html`.
 
+### A printout's preview (1.7)
+
+A printout carries its own inline styles, which the app's `style-src 'self'` refuses in a `srcdoc`
+frame. With `startApp({ documentPreviews: true })` main keeps the document and answers a one-time
+address, served with the document's own policy (`DOCUMENT_POLICY`: its inline styles, `data:`
+images and fonts, no script, no request):
+
+```ts
+// a handler in main
+const url = context.previewDocument(html); // "hd-doc://preview/<token>", opened once, within a minute
+```
+
+The renderer frames it sandboxed without `allow-scripts`: `<iframe sandbox="" src={url} />`.
+
 ### Known inline styles
 
 A `<style>` element the app cannot avoid (one a library injects with fixed text) is allowed by its

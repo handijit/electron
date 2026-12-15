@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { net, protocol } from "electron";
 
 import { APP_HOST, APP_SCHEME } from "../shared/app-url.constants";
+import { DOCUMENT_SCHEME } from "../shared/document-url.constants";
 
 type AppProtocolOptions = {
   /** Absolute path of the bundled renderer (the folder that holds `index.html`). */
@@ -20,8 +21,9 @@ type AppProtocolOptions = {
 };
 
 /**
- * Declares `app://` as a standard, secure scheme. Must run before the app is ready, once:
- * Electron ignores a second registration, so calling it again would silently drop other schemes.
+ * Declares `app://` as a standard, secure scheme, and `hd-doc://` (a printout's preview, 1.7) as
+ * a standard, secure one that nothing fetches. Must run before the app is ready, once: Electron
+ * ignores a second registration, so calling it again would silently drop other schemes.
  */
 const registerAppScheme = (): void => {
   protocol.registerSchemesAsPrivileged([
@@ -29,6 +31,7 @@ const registerAppScheme = (): void => {
       scheme: APP_SCHEME,
       privileges: { standard: true, secure: true, supportFetchAPI: true },
     },
+    { scheme: DOCUMENT_SCHEME, privileges: { standard: true, secure: true } },
   ]);
 };
 

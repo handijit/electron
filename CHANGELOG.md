@@ -7,6 +7,22 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-15
+
+A printout's preview with its own styles (oto-servis pilot). Additive.
+
+### Added
+
+- **`hd-doc://preview/<token>`**: `startApp`'s context `previewDocument(html)` keeps a document and
+  answers its one-time address (opened once, within a minute); main serves it with the
+  document's own policy `DOCUMENT_POLICY` (`default-src 'none'; style-src 'unsafe-inline'`,
+  images and fonts from `data:` and the scheme, `script-src 'none'`, no `<base>`, no form,
+  `no-store`). `startApp({ documentPreviews: true })` adds `hd-doc:` to the window's
+  `frame-src`. A `srcdoc` frame inherits the window's `style-src 'self'`, so a printout's
+  inline styles were refused there. `registerAppScheme` declares both schemes in its one call.
+  `createDocumentPreviews`, `registerDocumentProtocol` (`/main`); `DOCUMENT_SCHEME`,
+  `DOCUMENT_HOST`, `DOCUMENT_POLICY` (shared).
+
 ## [1.6.2] - 2026-12-15
 
 ### Changed

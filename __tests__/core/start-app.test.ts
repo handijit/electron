@@ -25,6 +25,7 @@ import {
   FakeBrowserWindow,
   handlers,
   paths,
+  protocolHandlers,
   resetElectron,
 } from "../helpers/core-electron";
 
@@ -383,6 +384,51 @@ describe("startApp", () => {
     expect(
       session.defaultSession.setPermissionRequestHandler
     ).not.toHaveBeenCalled();
+  });
+
+  test("should frame printout previews only when asked, and serve each once", async () => {
+    const context = await startApp(
+      options({
+        documentPreviews: true,
+        contentSecurityPolicy: { frameSrc: ["app://bundle/mail-frame.html"] },
+      })
+    );
+    const served = await (
+      protocolHandlers.get("app") as (request: Request) => Promise<Response>
+    )({ url: "app://bundle/missing.js", method: "GET" } as Request);
+    expect(served.headers.get("Content-Security-Policy")).toContain(
+      "frame-src app://bundle/mail-frame.html hd-doc:"
+    );
+    const url = context?.previewDocument(
+      '<p style="color:red">Fatura</p>'
+    ) as string;
+    expect(url).toMatch(/^hd-doc:\/\/preview\/[0-9a-f-]{36}$/);
+    const open = protocolHandlers.get("hd-doc") as (
+      request: Request
+    ) => Response;
+    const first = open({ url, method: "GET" } as Request);
+    expect(await first.text()).toBe('<p style="color:red">Fatura</p>');
+    expect(open({ url, method: "GET" } as Request).status).toBe(404);
+  });
+
+  test("should frame only previews when the app frames nothing else", async () => {
+    await startApp(options({ documentPreviews: true }));
+    const served = await (
+      protocolHandlers.get("app") as (request: Request) => Promise<Response>
+    )({ url: "app://bundle/missing.js", method: "GET" } as Request);
+    expect(served.headers.get("Content-Security-Policy")).toContain(
+      "frame-src hd-doc:;"
+    );
+  });
+
+  test("should keep frame-src as given without previews", async () => {
+    await startApp(options());
+    const served = await (
+      protocolHandlers.get("app") as (request: Request) => Promise<Response>
+    )({ url: "app://bundle/missing.js", method: "GET" } as Request);
+    expect(served.headers.get("Content-Security-Policy")).toContain(
+      "frame-src 'none'"
+    );
   });
 
   test("should load the dev server and give its responses the development policy", async () => {
