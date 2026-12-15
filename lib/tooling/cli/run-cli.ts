@@ -1,3 +1,4 @@
+import { checkDeps } from "./check-deps";
 import { checkFuses } from "./check-fuses";
 import { installTest } from "./install-test";
 import { release } from "./release";
@@ -9,7 +10,8 @@ const USAGE = `usage: handijit-desktop <command>
   release [--dry-run]             the local release on the owner's Mac
   smoke [--app <executable>]      the first screen over CDP (built out/ or a packaged program)
   install-test <installer A> <B>  Windows: install, smoke, update over it, smoke again
-  check-fuses <app or exe>…       the packaged fuses against ELECTRON_APP section 12`;
+  check-fuses <app or exe>…       the packaged fuses against ELECTRON_APP section 12
+  check-deps                      every package the built main side loads is packaged`;
 
 const valueOf = (args: readonly string[], flag: string): string | undefined => {
   const index = args.indexOf(flag);
@@ -37,10 +39,15 @@ const runCli = async (
         return 0;
       }
       case "install-test":
-        await installTest(system, args, (exe) => smoke(system, { app: exe }));
+        await installTest(system, args, (exe) =>
+          smoke(system, { app: exe, isolate: false })
+        );
         return 0;
       case "check-fuses":
         checkFuses(system, args);
+        return 0;
+      case "check-deps":
+        checkDeps(system);
         return 0;
       default:
         system.error(USAGE);

@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 
 import TEST_DATA_SWITCH from "../../shared/test-data-switch.constants";
 import { readProgram } from "../program";
@@ -13,6 +13,11 @@ type SmokeOptions = {
   readonly timeoutMs?: number;
   /** The page's width. Default 1440 (a narrow window folds the side bar). */
   readonly width?: number;
+  /**
+   * Run a copy of the packaged program outside the project (default with `app`). An installed
+   * program is already outside it (`install-test`).
+   */
+  readonly isolate?: boolean;
 };
 
 type PageTarget = {
@@ -42,7 +47,14 @@ const findPage = async (
 ): Promise<PageTarget | null> => {
   while (system.now() < deadline) {
     try {
-      const response = await system.fetch(`http://127.0.0.1:${port}/json/list`);
+      // Each ask is bounded: a main process held by a modal error box accepts the connection and
+      // never answers, which hung the smoke test until the job's own time limit.
+      const response = await system.fetch(
+        `http://127.0.0.1:${port}/json/list`,
+        {
+          signal: AbortSignal.timeout(2000),
+        }
+      );
       const targets = (await response.json()) as PageTarget[];
       const page = targets.find(
         (target) => target.type === "page" && target.url.startsWith("app://")
@@ -73,6 +85,17 @@ const readState = async (send: DevtoolsSend): Promise<PageState | null> => {
  * `invoke`/`on` only. The data goes under a temporary folder (`--handijit-app-data`, a local
  * build's test hook), never the user's.
  */
+/**
+ * The packaged program's folder: its `.app` bundle on macOS, the executable's folder elsewhere.
+ * The smoke test runs a copy of it outside the project: from inside, Node's resolution climbs
+ * past the package into the project's own `node_modules` and finds a module the package lacks
+ * (a peer electron-builder left out), which an installed program never can.
+ */
+const bundleOf = (app: string): string => {
+  const marker = app.lastIndexOf(".app/");
+  return marker === -1 ? dirname(app) : app.slice(0, marker + ".app".length);
+};
+
 const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
   const program = readProgram(
     JSON.parse(system.readText(join(system.cwd, "package.json"))) as never
@@ -83,7 +106,17 @@ const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
     );
   const port = 9300 + Math.floor(Math.random() * 500);
   const appData = system.tempDir(`${program.slug}-smoke-`);
-  const command = options.app ?? (system.load("electron") as string);
+  let isolated: string | null = null;
+  let command = system.load("electron") as string;
+  if (options.app !== undefined && options.isolate === false) {
+    command = options.app;
+  } else if (options.app !== undefined) {
+    const bundle = bundleOf(options.app);
+    isolated = system.tempDir(`${program.slug}-package-`);
+    const copy = join(isolated, basename(bundle));
+    system.copy(bundle, copy);
+    command = join(copy, relative(bundle, options.app));
+  }
   const child = system.launch(command, [
     ...(options.app === undefined ? [system.cwd] : []),
     `--remote-debugging-port=${port}`,
@@ -127,13 +160,14 @@ const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
     if (bridge.join(",") !== "invoke,on")
       fail(`unexpected bridge: ${bridge.join(",")}`);
     system.log(
-      `smoke: "${title}" drew its first screen; the bridge is invoke/on; no Node in the page`
+      `smoke: "${title}" drew its first screen; the bridge is invoke/on; no Node in the page${isolated === null ? "" : "; run from a copy outside the project"}`
     );
   } finally {
     child.stop();
     // Windows may hold a file of the closed program for a moment.
     await system.sleep(1000);
     system.remove(appData);
+    if (isolated !== null) system.remove(isolated);
   }
 };
 

@@ -31,6 +31,7 @@ const fakeSystem = (options: FakeSystemOptions = {}) => {
   const logs: string[] = [];
   const errors: string[] = [];
   const removed: string[] = [];
+  const copied: [string, string][] = [];
   const launched: { command: string; args: readonly string[] }[] = [];
   const stop = vi.fn();
   let clock = 0;
@@ -61,6 +62,7 @@ const fakeSystem = (options: FakeSystemOptions = {}) => {
     sha512: async (path) => `sha-${path.split("/").at(-1) ?? ""}`,
     tempDir: (prefix) => `/tmp/${prefix}x`,
     remove: (path) => void removed.push(path),
+    copy: (from, to) => void copied.push([from, to]),
     resolve: (id, from) =>
       from === undefined
         ? `/p/node_modules/${id}/index.js`
@@ -79,7 +81,7 @@ const fakeSystem = (options: FakeSystemOptions = {}) => {
     log: (line) => void logs.push(line),
     error: (line) => void errors.push(line),
   };
-  return { system, runs, logs, errors, removed, launched, stop, files };
+  return { system, runs, logs, errors, removed, copied, launched, stop, files };
 };
 
 const PACKAGE = {

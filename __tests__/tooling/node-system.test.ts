@@ -1,6 +1,6 @@
-import { writeFileSync } from "node:fs";
+import { readlinkSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -61,6 +61,13 @@ describe("createNodeSystem", () => {
       "3a81oZNherrMQXNJriBBMRLm+k6JqX6iCp7u5ktV05ohkpkqJ0/BqDa6PCOj/uu9RU1EI2Q86A4qmslPpUyknw=="
     );
     await expect(system.sha512(join(folder, "none"))).rejects.toThrow();
+    // A bundle's links stay links in its copy (a macOS framework's Versions/Current).
+    symlinkSync("a.txt", join(folder, "link"));
+    system.copy(folder, join(folder, "..", `${basename(folder)}-copy`));
+    const copy = join(folder, "..", `${basename(folder)}-copy`);
+    expect(readlinkSync(join(copy, "link"))).toBe("a.txt");
+    expect(system.readText(join(copy, "a.txt"))).toBe("abc");
+    system.remove(copy);
     system.remove(folder);
     expect(system.exists(folder)).toBe(false);
   });

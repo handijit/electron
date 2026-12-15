@@ -11,11 +11,15 @@ const calls = vi.hoisted(() => ({
     ) => run("C:\\a.exe")
   ),
   checkFuses: vi.fn(),
+  checkDeps: vi.fn(),
 }));
 vi.mock("../../lib/tooling/cli/release", () => ({ release: calls.release }));
 vi.mock("../../lib/tooling/cli/smoke", () => ({ smoke: calls.smoke }));
 vi.mock("../../lib/tooling/cli/install-test", () => ({
   installTest: calls.installTest,
+}));
+vi.mock("../../lib/tooling/cli/check-deps", () => ({
+  checkDeps: calls.checkDeps,
 }));
 vi.mock("../../lib/tooling/cli/check-fuses", () => ({
   checkFuses: calls.checkFuses,
@@ -35,9 +39,14 @@ describe("runCli", () => {
     expect(await runCli(system, ["smoke", "--app", "/A"])).toBe(0);
     expect(calls.smoke).toHaveBeenLastCalledWith(system, { app: "/A" });
     expect(await runCli(system, ["install-test", "a", "b"])).toBe(0);
-    expect(calls.smoke).toHaveBeenLastCalledWith(system, { app: "C:\\a.exe" });
+    expect(calls.smoke).toHaveBeenLastCalledWith(system, {
+      app: "C:\\a.exe",
+      isolate: false,
+    });
     expect(await runCli(system, ["check-fuses", "A.app"])).toBe(0);
     expect(calls.checkFuses).toHaveBeenCalledWith(system, ["A.app"]);
+    expect(await runCli(system, ["check-deps"])).toBe(0);
+    expect(calls.checkDeps).toHaveBeenCalledWith(system);
   });
 
   test("should print the usage for an unknown command", async () => {

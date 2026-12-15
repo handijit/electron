@@ -343,12 +343,13 @@ import { resolveBuildTarget } from "@handijitcom/electron/build";
 
 The command, from the program's folder:
 
-| Command                                         | What                                                                                                                                                                                     |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `handijit-desktop release [--dry-run]`          | The local release on the owner's Mac: version and CHANGELOG, production build, signed and notarized macOS, unsigned Windows, fuses, checksums, upload in the safe order, draft records   |
-| `handijit-desktop smoke [--app <executable>]`   | Starts the built `out/` (or a packaged program) with a temporary data folder and reads the first screen over CDP: the expected texts, no Node in the page, the bridge `invoke`/`on` only |
-| `handijit-desktop install-test <A.exe> <B.exe>` | Windows CI: silent install, smoke, the higher version installed over it as the updater does (`/S --updated`), smoke again                                                                |
-| `handijit-desktop check-fuses <app or exe>…`    | Reads the packaged fuses back and fails on any difference                                                                                                                                |
+| Command                                         | What                                                                                                                                                                                                                                               |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `handijit-desktop release [--dry-run]`          | The local release on the owner's Mac: version and CHANGELOG, production build, signed and notarized macOS, unsigned Windows, fuses, checksums, upload in the safe order, draft records                                                             |
+| `handijit-desktop smoke [--app <executable>]`   | Starts the built `out/` (or a packaged program) with a temporary data folder (1.8: a packaged program from a copy outside the project) and reads the first screen over CDP: the expected texts, no Node in the page, the bridge `invoke`/`on` only |
+| `handijit-desktop install-test <A.exe> <B.exe>` | Windows CI: silent install, smoke, the higher version installed over it as the updater does (`/S --updated`), smoke again                                                                                                                          |
+| `handijit-desktop check-fuses <app or exe>…`    | Reads the packaged fuses back and fails on any difference                                                                                                                                                                                          |
+| `handijit-desktop check-deps`                   | After the build: every package `out/main` loads (the module graph, into the house packages) is in the production dependencies, so electron-builder packages it (1.8)                                                                               |
 
 Release secrets come from the environment only (`DESKTOP_MAC_SIGN`, `APPLE_API_KEY`,
 `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, `CSC_NAME`, `RELEASE_API_TOKEN`, `RELEASE_SSH_HOST`) and

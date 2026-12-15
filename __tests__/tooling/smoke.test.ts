@@ -82,12 +82,56 @@ describe("smoke", () => {
     expect(removed).toEqual(["/tmp/ornek-program-smoke-x"]);
   });
 
-  test("should start a packaged program at the given width", async () => {
-    const { system, launched, page } = setup([drawn]);
-    await smoke(system, { app: "/A.app/Contents/MacOS/A", width: 1280 });
-    expect(launched[0]?.command).toBe("/A.app/Contents/MacOS/A");
+  test("should start a copy of a packaged program outside the project, at the given width", async () => {
+    const { system, launched, page, copied, removed, logs } = setup([drawn]);
+    await smoke(system, {
+      app: "/p/dist/mac-arm64/A.app/Contents/MacOS/A",
+      width: 1280,
+    });
+    // From inside the project Node would find a module the package lacks in its node_modules.
+    expect(copied).toEqual([
+      ["/p/dist/mac-arm64/A.app", "/tmp/ornek-program-package-x/A.app"],
+    ]);
+    expect(launched[0]?.command).toBe(
+      "/tmp/ornek-program-package-x/A.app/Contents/MacOS/A"
+    );
     expect(launched[0]?.args[0]).toMatch(/^--remote-debugging-port=/);
     expect(page.sent[0]).toMatchObject({ params: { width: 1280 } });
+    expect(removed).toContain("/tmp/ornek-program-package-x");
+    expect(logs[0]).toMatch(/run from a copy outside the project/);
+  });
+
+  test("should bound each ask for the page, so a held main process cannot hang it", async () => {
+    const page = pageWith([drawn]);
+    const inits: (RequestInit | undefined)[] = [];
+    const { system } = fakeSystem({
+      files: { "/p/package.json": JSON.stringify(PACKAGE) },
+      fetch: async (_url, init) => {
+        inits.push(init);
+        return new Response(JSON.stringify([PAGE]));
+      },
+      devtools: vi.fn(async () => page.send),
+    });
+    await smoke(system, {});
+    expect(inits[0]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  test("should start an installed program where it is", async () => {
+    const { system, launched, copied } = setup([drawn]);
+    await smoke(system, { app: "C:/Programs/A/A.exe", isolate: false });
+    expect(copied).toEqual([]);
+    expect(launched[0]?.command).toBe("C:/Programs/A/A.exe");
+  });
+
+  test("should copy a Windows or Linux program's folder", async () => {
+    const { system, launched, copied } = setup([drawn]);
+    await smoke(system, { app: "/p/dist/win-unpacked/A.exe" });
+    expect(copied).toEqual([
+      ["/p/dist/win-unpacked", "/tmp/ornek-program-package-x/win-unpacked"],
+    ]);
+    expect(launched[0]?.command).toBe(
+      "/tmp/ornek-program-package-x/win-unpacked/A.exe"
+    );
   });
 
   test.each([

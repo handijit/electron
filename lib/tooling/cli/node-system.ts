@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  cpSync,
   createReadStream,
   existsSync,
   mkdtempSync,
@@ -99,6 +100,8 @@ const createNodeSystem = (cwd: string): System => {
           .on("error", reject);
       }),
     tempDir: (prefix) => mkdtempSync(join(tmpdir(), prefix)),
+    copy: (from, to) =>
+      cpSync(from, to, { recursive: true, verbatimSymlinks: true }),
     remove: (path) =>
       rmSync(path, {
         recursive: true,

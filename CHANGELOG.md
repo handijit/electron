@@ -7,6 +7,27 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-15
+
+A program can no longer ship without a module its main side loads (the reference's Windows crash:
+`@handijitcom/print` loads its peer `@handijitcom/barcode`, which npm installed but
+electron-builder does not package unless the program depends on it).
+
+### Added
+
+- **`handijit-desktop check-deps`**: after the build, follows the module graph of `out/main` as
+  Node resolves it (into the house packages, which peer on each other) and fails, naming each
+  package and who loads it, when one is not in the program's production dependencies.
+
+### Changed
+
+- **`handijit-desktop smoke --app`** runs a copy of the packaged program outside the project: from
+  inside, Node's resolution climbed into the project's `node_modules` and found a module the
+  package lacks, so a broken package passed on macOS and died only when installed on Windows.
+  `install-test` smokes the installed program where it is.
+- The smoke test bounds each ask for the page (2 s): a program whose start failed holds its main
+  process in a modal error box, which accepted the connection and never answered.
+
 ## [1.7.0] - 2026-12-15
 
 A printout's preview with its own styles (oto-servis pilot). Additive.

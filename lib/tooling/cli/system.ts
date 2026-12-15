@@ -49,6 +49,8 @@ type System = {
   /** A new empty folder under the system's temporary folder. */
   readonly tempDir: (prefix: string) => string;
   readonly remove: (path: string) => void;
+  /** Copies a folder (an app bundle) with its links as they are. */
+  readonly copy: (from: string, to: string) => void;
   /** Resolves a module from the program's folder (`require.resolve`), optionally via others. */
   readonly resolve: (id: string, from?: string) => string;
   /** What the module exports (`require`), from the program's folder. */
