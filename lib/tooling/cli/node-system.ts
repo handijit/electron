@@ -61,6 +61,7 @@ const createNodeSystem = (cwd: string): System => {
   return {
     cwd,
     platform: process.platform,
+    arch: process.arch,
     env: process.env,
     execPath: process.execPath,
     run: (command, args, options = {}) => {

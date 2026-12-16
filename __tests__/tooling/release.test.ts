@@ -22,6 +22,7 @@ const SIGNED = {
 type Setup = {
   readonly env?: Record<string, string | undefined>;
   readonly platform?: string;
+  readonly arch?: string;
   readonly files?: Record<string, string | null>;
   readonly apps?: string[];
   readonly run?: (call: RunCall) => object | undefined;
@@ -43,6 +44,7 @@ const channelFile = (files: string[], version = "1.0.0") =>
 const setup = ({
   env = {},
   platform = "darwin",
+  arch = "arm64",
   files = {},
   apps,
   run,
@@ -71,6 +73,7 @@ const setup = ({
   const fetched: { url: string; init?: RequestInit }[] = [];
   const fake = fakeSystem({
     platform,
+    arch,
     env,
     files: Object.fromEntries(
       Object.entries(all).filter(([, text]) => text !== null)
@@ -116,6 +119,15 @@ describe("release", () => {
     await release(system, { dryRun: true });
     const done = commands(runs);
     expect(done).toContain("npx electron-vite build");
+    // The program is verified before the build, the built main side and the packaged program after it.
+    const order = [
+      "npm run verify",
+      "npx electron-vite build",
+      "npx handijit-desktop check-deps",
+      "npx handijit-desktop smoke --app /p/dist/mac-arm64/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek",
+    ].map((line) => done.indexOf(line));
+    expect(order.every((index) => index !== -1)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
     expect(
       runs.find((call) => call.args[0] === "electron-vite")?.options?.env
     ).toEqual({
@@ -136,6 +148,14 @@ describe("release", () => {
       "  dry run without DESKTOP_MAC_SIGN=1: macOS ad-hoc signed, not notarized"
     );
     expect(logs.at(-1)).toMatch(/Dry run complete/);
+  });
+
+  test("should smoke test the x64 program on an Intel Mac", async () => {
+    const { system, runs } = setup({ arch: "x64" });
+    await release(system, { dryRun: true });
+    expect(commands(runs)).toContain(
+      "npx handijit-desktop smoke --app /p/dist/mac/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek"
+    );
   });
 
   test("should allow a dirty tree and an undated entry in a dry run", async () => {
@@ -222,6 +242,25 @@ describe("release", () => {
 
   test.each<[string, Setup, boolean, RegExp]>([
     ["off a Mac", { platform: "linux" }, true, /owner's Mac/],
+    [
+      "without a verify script",
+      {
+        files: {
+          "/p/package.json": JSON.stringify({ ...PACKAGE, scripts: undefined }),
+        },
+      },
+      true,
+      /no `verify` script/,
+    ],
+    [
+      "when the program's verify fails",
+      {
+        run: (call: RunCall) =>
+          call.command === "npm" ? { status: 1 } : undefined,
+      },
+      true,
+      /npm run failed \(exit 1\)/,
+    ],
     [
       "with a CHANGELOG of another version",
       { files: { "/p/CHANGELOG.md": "## 0.9.0 (2026-12-01)\n\n- x\n" } },

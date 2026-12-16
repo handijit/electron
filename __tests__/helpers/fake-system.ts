@@ -17,6 +17,7 @@ type FakeSystemOptions = {
   readonly files?: Record<string, string>;
   readonly dirs?: Record<string, string[]>;
   readonly platform?: string;
+  readonly arch?: string;
   readonly env?: Record<string, string | undefined>;
   /** Answers a run; default exit 0 with no output. */
   readonly run?: (call: RunCall) => Partial<RunResult> | undefined;
@@ -38,6 +39,7 @@ const fakeSystem = (options: FakeSystemOptions = {}) => {
   const system: System = {
     cwd: "/p",
     platform: options.platform ?? "darwin",
+    arch: options.arch ?? "arm64",
     env: options.env ?? {},
     execPath: "/node",
     run: (command, args, runOptions) => {
@@ -88,6 +90,7 @@ const PACKAGE = {
   name: "ornek-program",
   productName: "Han Dijit Ornek",
   version: "1.0.0",
+  scripts: { verify: "npm run lint && npm test" },
   handijitProgram: { smoke: { expect: ["Bugün"], dismiss: ["Şimdilik geç"] } },
 };
 

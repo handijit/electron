@@ -26,6 +26,8 @@ type System = {
   /** The program's folder (where package.json is). */
   readonly cwd: string;
   readonly platform: string;
+  /** The processor family (`arm64`, `x64`), as Node names it. */
+  readonly arch: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Node's own executable. */
   readonly execPath: string;

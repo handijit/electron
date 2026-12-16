@@ -20,11 +20,16 @@ import type { System } from "./system";
  * The local release of a program on the owner's Mac (ELECTRON_APP sections 11, 12, 18;
  * AGENT_GUIDE section 5; handijit-api docs/yayin.md):
  *
- *   1. version check (package.json against CHANGELOG.md), clean git tree, production target
- *   2. build: electron-vite, then one electron-builder run for macOS arm64 + x64 (Developer ID
- *      signature and notarization with DESKTOP_MAC_SIGN=1, ad-hoc otherwise) and Windows x64
- *      NSIS (unsigned, decision D34)
- *   3. macOS: sign, notarize and staple the dmgs; codesign, spctl, stapler; fuses read back
+ *   1. version check (package.json against CHANGELOG.md), clean git tree, production target;
+ *      the program's own `npm run verify` (lint, architecture, types, unit tests, QA gates): the
+ *      release is the only place a private program is verified end to end, there is no CI for it
+ *      (AGENT_GUIDE section 7, owner's decision 2026-12-16)
+ *   2. build: electron-vite, every package the built main side loads is packaged (`check-deps`),
+ *      then one electron-builder run for macOS arm64 + x64 (Developer ID signature and
+ *      notarization with DESKTOP_MAC_SIGN=1, ad-hoc otherwise) and Windows x64 NSIS (unsigned,
+ *      decision D34)
+ *   3. macOS: sign, notarize and staple the dmgs; codesign, spctl, stapler; fuses read back; the
+ *      packaged program of this Mac's architecture started and its first screen read (`smoke`)
  *   4. checksums (base64 SHA-512, size) cross-checked with the channel files
  *   5. upload to /opt/downloads/<slug>/ over ssh: artifacts to temporary names, renamed, checked
  *      from outside; channel files last; a published file is never overwritten
@@ -61,6 +66,12 @@ const release = async (
     JSON.parse(system.readText(join(cwd, "package.json"))) as never
   );
   const { slug, version, productName } = program;
+  const scripts =
+    (
+      JSON.parse(system.readText(join(cwd, "package.json"))) as {
+        scripts?: Record<string, string>;
+      }
+    ).scripts ?? {};
   const urls = programUrls(slug);
   const check = checkVersion({
     version,
@@ -125,9 +136,20 @@ const release = async (
     );
   note("Windows: unsigned by decision (D34, ELECTRON_APP section 12)");
 
+  step(
+    "Verify (npm run verify: lint, architecture, types, unit tests, QA gates)"
+  );
+  if (scripts["verify"] === undefined)
+    fail(
+      "package.json has no `verify` script: the release verifies the program first."
+    );
+  runOrFail(system, "npm", ["run", "verify"]);
+
   // --- 2. Build ---
   step("Build (electron-vite, production target)");
   runOrFail(system, "npx", ["electron-vite", "build"], { env: targetEnv });
+  step("Dependencies of the built main side");
+  runOrFail(system, "npx", ["handijit-desktop", "check-deps"]);
   step("Package: macOS arm64 + x64, Windows x64 (NSIS)");
   system.remove(dist);
   runOrFail(
@@ -229,6 +251,19 @@ const release = async (
   checkFuses(system, [
     ...appBundles,
     join(dist, "win-unpacked", `${productName}.exe`),
+  ]);
+
+  step("Smoke test of the packaged program (this Mac's architecture)");
+  const hostApp = join(
+    dist,
+    system.arch === "arm64" ? "mac-arm64" : "mac",
+    `${productName}.app`
+  );
+  runOrFail(system, "npx", [
+    "handijit-desktop",
+    "smoke",
+    "--app",
+    join(hostApp, "Contents", "MacOS", productName),
   ]);
 
   step("Windows: update settings of the unsigned build");

@@ -7,6 +7,18 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-16
+
+The release is now the one place a private program is verified end to end: its CI no longer runs
+on GitHub's macOS and Windows runners (the owner's decision, 2026-12-16).
+
+### Changed
+
+- **`handijit-desktop release`** (a dry run included) runs the program's own `npm run verify`
+  (lint, architecture, types, unit tests, QA gates) before it builds, `check-deps` after the
+  production build and the packaged program's smoke test for this Mac's architecture after the
+  fuses. A program without a `verify` script is not released.
+
 ## [1.8.0] - 2026-12-15
 
 A program can no longer ship without a module its main side loads (the reference's Windows crash:
