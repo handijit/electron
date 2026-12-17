@@ -178,4 +178,21 @@ describe("createSecretStore", () => {
     failures.rm = true;
     await expect(store.get("token")).resolves.toBe(null);
   });
+
+  test("should keep secrets in memory and never reach the key store under --use-mock-keychain", async () => {
+    app.commandLine.hasSwitch.mockImplementation(
+      (name: string) => name === "use-mock-keychain"
+    );
+    const store = createSecretStore({ directory });
+    const other = createSecretStore({ directory });
+    await expect(store.isAvailable()).resolves.toBe(true);
+    await store.set("token", "s3cr3t");
+    await expect(other.get("token")).resolves.toBe("s3cr3t");
+    await store.delete("token");
+    await expect(store.get("token")).resolves.toBeNull();
+    await expect(store.get("../x")).rejects.toThrow(TypeError);
+    await expect(readdir(directory)).resolves.toEqual([]);
+    for (const call of Object.values(safeStorage))
+      expect(call).not.toHaveBeenCalled();
+  });
 });

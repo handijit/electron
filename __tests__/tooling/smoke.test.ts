@@ -63,8 +63,14 @@ describe("smoke", () => {
     await smoke(system, {});
     expect(launched[0]?.command).toBe("/p/node_modules/electron/dist/electron");
     expect(launched[0]?.args[0]).toBe("/p");
-    expect(launched[0]?.args).toContain(
-      "--handijit-app-data=/tmp/ornek-program-smoke-x"
+    // The guard: no smoke launch reaches the user's key store or data.
+    expect(launched[0]?.args).toEqual(
+      expect.arrayContaining([
+        "--use-mock-keychain",
+        "--password-store=basic",
+        "--handijit-app-data=/tmp/ornek-program-smoke-x",
+        "--user-data-dir=/tmp/ornek-program-smoke-x/user-data",
+      ])
     );
     expect(page.sent[0]).toMatchObject({
       method: "Emulation.setDeviceMetricsOverride",
@@ -99,6 +105,38 @@ describe("smoke", () => {
     expect(page.sent[0]).toMatchObject({ params: { width: 1280 } });
     expect(removed).toContain("/tmp/ornek-program-package-x");
     expect(logs[0]).toMatch(/run from a copy outside the project/);
+  });
+
+  test("should wait for the sign-in of a production build, launched off the user's key store", async () => {
+    const pkg = {
+      ...PACKAGE,
+      handijitProgram: {
+        smoke: { expect: ["Bugün"], signedOut: ["Giriş yapın"] },
+      },
+    };
+    const { system, launched, logs } = setup(
+      [{ ...drawn, text: "Giriş yapın" }],
+      pkg
+    );
+    await smoke(system, {
+      app: "/p/dist/mac-arm64/A.app/Contents/MacOS/A",
+      signedOut: true,
+    });
+    expect(launched[0]?.args).toEqual(
+      expect.arrayContaining([
+        "--use-mock-keychain",
+        "--user-data-dir=/tmp/ornek-program-smoke-x/user-data",
+      ])
+    );
+    expect(logs[0]).toMatch(/drew its first screen/);
+  });
+
+  test("should refuse a signed-out smoke test without its texts", async () => {
+    const { system, launched } = setup([drawn]);
+    await expect(smoke(system, { signedOut: true })).rejects.toThrow(
+      /smoke\.signedOut names no text/
+    );
+    expect(launched).toEqual([]);
   });
 
   test("should bound each ask for the page, so a held main process cannot hang it", async () => {

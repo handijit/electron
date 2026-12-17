@@ -110,6 +110,10 @@ const app = Object.assign(new EventEmitter(), {
   isPackaged: false,
   getPath: vi.fn((name: string): string => paths[name] ?? `/tmp/${name}`),
   getVersion: vi.fn(() => "1.0.0"),
+  commandLine: {
+    hasSwitch: vi.fn<(name: string) => boolean>(() => false),
+    getSwitchValue: vi.fn<(name: string) => string>(() => ""),
+  },
   requestSingleInstanceLock: vi.fn((): boolean => true),
   quit: vi.fn(),
   exit: vi.fn(),
@@ -203,6 +207,7 @@ const resetElectron = (): void => {
     fakeElectron.shell,
     fakeElectron.webContents,
     fakeElectron.safeStorage,
+    app.commandLine,
     screen,
     Menu,
   ]) {

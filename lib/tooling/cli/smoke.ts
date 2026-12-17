@@ -1,5 +1,6 @@
 import { basename, dirname, join, relative } from "node:path";
 
+import MOCK_KEYCHAIN_SWITCH from "../../shared/mock-keychain-switch.constants";
 import TEST_DATA_SWITCH from "../../shared/test-data-switch.constants";
 import { readProgram } from "../program";
 import { fail } from "./system";
@@ -18,6 +19,11 @@ type SmokeOptions = {
    * program is already outside it (`install-test`).
    */
   readonly isolate?: boolean;
+  /**
+   * A production build: nobody is signed in on the fresh data folder, so the first screen is
+   * the sign-in and the test waits for `handijitProgram.smoke.signedOut` instead of `expect`.
+   */
+  readonly signedOut?: boolean;
 };
 
 type PageTarget = {
@@ -83,7 +89,10 @@ const readState = async (send: DevtoolsSend): Promise<PageState | null> => {
  * text of `handijitProgram.smoke.expect` (pressing `smoke.dismiss` buttons on the way, a
  * first-run step), then checks that the page cannot reach Node and that the bridge is
  * `invoke`/`on` only. The data goes under a temporary folder (`--handijit-app-data`, a local
- * build's test hook), never the user's.
+ * build's test hook, and `--user-data-dir`, which a production build honours too), never the
+ * user's. The secrets stay in the process's memory (`--use-mock-keychain`, `createSecretStore`)
+ * and, on Linux, Chromium's own store is the basic one: the user's login keychain, credential
+ * vault or keyring is neither read nor written.
  */
 /**
  * The packaged program's folder: its `.app` bundle on macOS, the executable's folder elsewhere.
@@ -96,13 +105,28 @@ const bundleOf = (app: string): string => {
   return marker === -1 ? dirname(app) : app.slice(0, marker + ".app".length);
 };
 
+/**
+ * What keeps a smoke run off the user's machine: the key store mocked, the data under the
+ * temporary folder. Every launch of a program by the smoke test carries all of them.
+ */
+const smokeIsolationArgs = (appData: string): readonly string[] => [
+  `--${MOCK_KEYCHAIN_SWITCH}`,
+  "--password-store=basic",
+  `--${TEST_DATA_SWITCH}=${appData}`,
+  `--user-data-dir=${join(appData, "user-data")}`,
+];
+
 const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
   const program = readProgram(
     JSON.parse(system.readText(join(system.cwd, "package.json"))) as never
   );
-  if (program.smoke.expect.length === 0)
+  const expected =
+    options.signedOut === true ? program.smoke.signedOut : program.smoke.expect;
+  if (expected.length === 0)
     fail(
-      "package.json handijitProgram.smoke.expect names no text of the first screen"
+      options.signedOut === true
+        ? "package.json handijitProgram.smoke.signedOut names no text of a production build's first screen (nobody signed in)"
+        : "package.json handijitProgram.smoke.expect names no text of the first screen"
     );
   const port = 9300 + Math.floor(Math.random() * 500);
   const appData = system.tempDir(`${program.slug}-smoke-`);
@@ -120,8 +144,7 @@ const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
   const child = system.launch(command, [
     ...(options.app === undefined ? [system.cwd] : []),
     `--remote-debugging-port=${port}`,
-    "--use-mock-keychain",
-    `--${TEST_DATA_SWITCH}=${appData}`,
+    ...smokeIsolationArgs(appData),
   ]);
   try {
     const deadline = system.now() + (options.timeoutMs ?? 60_000);
@@ -138,8 +161,7 @@ const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
     });
     let state: PageState | null = null;
     const isDrawn = (): boolean =>
-      state !== null &&
-      program.smoke.expect.every((text) => state?.text.includes(text));
+      state !== null && expected.every((text) => state?.text.includes(text));
     while (system.now() < deadline) {
       state = await readState(send);
       if (isDrawn()) break;

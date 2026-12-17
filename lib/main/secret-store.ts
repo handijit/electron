@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { app, safeStorage } from "electron";
 
+import MOCK_KEYCHAIN_SWITCH from "../shared/mock-keychain-switch.constants";
 import writeFileAtomic from "./atomic-write.helper";
 
 type SecretStoreOptions = {
@@ -37,22 +38,45 @@ class SecretStoreUnavailableError extends Error {
 // The name becomes a file name: no separators, no dots first, nothing a file system folds.
 const NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
+// The process's secrets under `--use-mock-keychain`, shared by every store like a key store would be.
+const mockKeychain = new Map<string, string>();
+
+const checkName = (name: string): string => {
+  if (!NAME_PATTERN.test(name)) {
+    throw new TypeError(
+      `secretStore: name ${JSON.stringify(name)} must be 1-64 characters of a-z, 0-9, ".", "_" or "-", starting with a letter or digit`
+    );
+  }
+  return name;
+};
+
+const createMockSecretStore = (): SecretStore => ({
+  isAvailable: async () => true,
+  get: async (name) => mockKeychain.get(checkName(name)) ?? null,
+  set: async (name, value) => void mockKeychain.set(checkName(name), value),
+  delete: async (name) => void mockKeychain.delete(checkName(name)),
+});
+
 /**
  * Creates the secret store. It fails closed: without OS-backed encryption (including Linux's
  * `basic_text` backend, which encrypts with a hard-coded password) nothing is stored and
  * nothing is read, so the user signs in again instead of having a token lie on disk.
+ *
+ * Started with `--use-mock-keychain` (`MOCK_KEYCHAIN_SWITCH`, the smoke test's launch), the store
+ * keeps secrets in this process's memory and never calls `safeStorage`: the user's key store is
+ * neither read nor written.
+ *
+ * Any call may wait on an operating system prompt (macOS asks for the keychain item of a build it
+ * does not know yet). Never await it before the window: `startApp`'s `afterWindow` is its place.
  */
 const createSecretStore = ({
-  directory = join(app.getPath("userData"), "secrets"),
+  directory,
 }: SecretStoreOptions = {}): SecretStore => {
-  const pathOf = (name: string): string => {
-    if (!NAME_PATTERN.test(name)) {
-      throw new TypeError(
-        `secretStore: name ${JSON.stringify(name)} must be 1-64 characters of a-z, 0-9, ".", "_" or "-", starting with a letter or digit`
-      );
-    }
-    return join(directory, `${name}.bin`);
-  };
+  if (app.commandLine.hasSwitch(MOCK_KEYCHAIN_SWITCH))
+    return createMockSecretStore();
+  const folder = directory ?? join(app.getPath("userData"), "secrets");
+  const pathOf = (name: string): string =>
+    join(folder, `${checkName(name)}.bin`);
 
   const isAvailable = async (): Promise<boolean> => {
     if (!app.isReady()) return false;

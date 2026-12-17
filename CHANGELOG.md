@@ -7,6 +7,27 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-17
+
+A production program showed no window at start, only the macOS keychain prompt: its start awaited
+the secret store before the window, and the smoke test of the packaged program reached the user's
+real login keychain.
+
+### Added
+
+- **`startApp`'s `afterWindow`**: runs once the main window is on screen, not awaited; the place of
+  the secret store and the session's restore. A failure is logged.
+- **`MOCK_KEYCHAIN_SWITCH`** (`use-mock-keychain`): with it `createSecretStore` keeps secrets in the
+  process's memory and never calls `safeStorage`.
+- **`handijitProgram.smoke.signedOut`** and **`handijit-desktop smoke --signed-out`**: a production
+  build's first screen on a fresh computer (the sign-in). The release's packaged smoke test uses it.
+
+### Fixed
+
+- **`handijit-desktop smoke`** (and the release's packaged smoke test) never touches the user's key
+  store or data: `--use-mock-keychain`, `--password-store=basic` and a temporary `--user-data-dir`,
+  which a production build honours, beside `--handijit-app-data`.
+
 ## [1.9.0] - 2026-12-16
 
 The release is now the one place a private program is verified end to end: its CI no longer runs

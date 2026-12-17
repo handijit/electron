@@ -105,6 +105,63 @@ describe("startApp", () => {
     expect(FakeBrowserWindow.instances).toHaveLength(0);
   });
 
+  test("should run afterWindow only once the window is on screen, without holding startApp", async () => {
+    const order: string[] = [];
+    const instances = FakeBrowserWindow.instances as FakeBrowserWindow[] & {
+      push: (...windows: FakeBrowserWindow[]) => number;
+    };
+    // The real window is created hidden and shows itself on its first frame.
+    instances.push = (...windows) => {
+      for (const window of windows) window.visible = false;
+      return Array.prototype.push.apply(instances, windows);
+    };
+    let release: () => void = () => undefined;
+    const afterWindow = vi.fn(
+      () =>
+        new Promise<void>((done) => {
+          order.push("afterWindow");
+          release = done;
+        })
+    );
+    try {
+      const context = await startApp(
+        options({
+          beforeWindow: () => void order.push("beforeWindow"),
+          afterWindow,
+        })
+      );
+      // startApp resolved with a pending prompt-bound task: the window is there, nothing waits.
+      expect(FakeBrowserWindow.instances).toHaveLength(1);
+      await nextTurn();
+      expect(afterWindow).not.toHaveBeenCalled();
+      FakeBrowserWindow.instances[0]?.emit("show");
+      FakeBrowserWindow.instances[0]?.emit("closed");
+      await nextTurn();
+      expect(afterWindow).toHaveBeenCalledTimes(1);
+      expect(afterWindow).toHaveBeenCalledWith(context);
+      expect(order).toEqual(["beforeWindow", "afterWindow"]);
+      release();
+    } finally {
+      delete (instances as { push?: unknown }).push;
+    }
+  });
+
+  test("should log a failure of afterWindow", async () => {
+    const context = await startApp(
+      options({
+        afterWindow: () => Promise.reject(new Error("keychain denied")),
+      })
+    );
+    await nextTurn();
+    await context?.logger.flush();
+    expect(await logLines()).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        message: "The work after the window failed",
+      })
+    );
+  });
+
   test("should set up security before the window, then open it", async () => {
     const beforeWindow = vi.fn(() => {
       expect(FakeBrowserWindow.instances).toHaveLength(0);

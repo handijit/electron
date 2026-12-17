@@ -112,8 +112,17 @@ type StartAppOptions<C extends Contract, L> = {
    * Created after `beforeWindow`, so a `store` may read a settings store opened there. Default: off.
    */
   windowState?: WindowStateOptions;
-  /** Runs after the security setup and before the window: migrations, opening a database. */
+  /**
+   * Runs after the security setup and before the window: migrations, opening a database. Never
+   * the secret store here: an operating system prompt for it would hold the window back.
+   */
   beforeWindow?: (context: AppContext<C>) => Promise<void> | void;
+  /**
+   * Runs once the main window is on screen (1.10), not awaited: the secret store, the session's
+   * restore, anything that may wait on an operating system prompt (the macOS keychain). The window
+   * already shows the program's own waiting state meanwhile. A failure is logged.
+   */
+  afterWindow?: (context: AppContext<C>) => Promise<void> | void;
 };
 
 const createThemeFileStore = async (): Promise<ThemePreferenceStore> => {
@@ -140,7 +149,8 @@ const registerScheme = (scheme: string): void => {
 /**
  * Starts an app in the one order that is safe: single-instance lock → scheme registration →
  * `ready` → protocol handler, permission and navigation guards, IPC handlers → `beforeWindow`
- * → window. No window exists before the security setup does.
+ * → window → `afterWindow` once it shows. No window exists before the security setup does, and
+ * nothing that may wait on an operating system prompt runs before the window is on screen.
  *
  * Resolves with `null` when another instance already runs; that instance is focused and
  * receives this launch's deep link, and this process quits.
@@ -160,6 +170,7 @@ const startApp = async <C extends Contract, L = never>({
   deepLink,
   windowState: windowStateOptions,
   beforeWindow,
+  afterWindow,
 }: StartAppOptions<C, L>): Promise<AppContext<C> | null> => {
   let context: AppContext<C> | null = null;
   // Links that arrive before the window exists (a cold start through the URL scheme) wait here.
@@ -341,7 +352,25 @@ const startApp = async <C extends Contract, L = never>({
       ...windowStateOptions,
     });
   }
-  openWindow();
+  const window = openWindow();
+  if (afterWindow !== undefined) {
+    let hasRun = false;
+    const runAfterWindow = (): void => {
+      if (hasRun) return;
+      hasRun = true;
+      void Promise.resolve()
+        .then(() => afterWindow(ready))
+        .catch((error: unknown) => {
+          logger.error("The work after the window failed", { error });
+        });
+    };
+    // The window shows itself on its first frame; one closed before it never shows.
+    if (window.isVisible()) runAfterWindow();
+    else {
+      window.once("show", runAfterWindow);
+      window.once("closed", runAfterWindow);
+    }
+  }
 
   context = ready;
   if (deepLink !== undefined) {

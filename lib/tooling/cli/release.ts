@@ -264,6 +264,8 @@ const release = async (
     "smoke",
     "--app",
     join(hostApp, "Contents", "MacOS", productName),
+    // The production target: nobody is signed in on the smoke test's fresh data folder.
+    "--signed-out",
   ]);
 
   step("Windows: update settings of the unsigned build");

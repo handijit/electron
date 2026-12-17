@@ -44,6 +44,7 @@ const EXPECTED_SHARED = [
   "isSignInResult",
   "isUpdateState",
   "LOG_LEVELS",
+  "MOCK_KEYCHAIN_SWITCH",
   "TEST_DATA_SWITCH",
   "THEME_ATTRIBUTE",
   "THEME_PREFERENCES",

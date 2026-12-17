@@ -8,7 +8,9 @@ import type { System } from "./system";
 
 const USAGE = `usage: handijit-desktop <command>
   release [--dry-run]             the local release on the owner's Mac
-  smoke [--app <executable>]      the first screen over CDP (built out/ or a packaged program)
+  smoke [--app <executable>] [--signed-out]
+                                  the first screen over CDP (built out/ or a packaged program;
+                                  --signed-out: a production build's sign-in screen)
   install-test <installer A> <B>  Windows: install, smoke, update over it, smoke again
   check-fuses <app or exe>…       the packaged fuses against ELECTRON_APP section 12
   check-deps                      every package the built main side loads is packaged`;
@@ -35,7 +37,10 @@ const runCli = async (
         return 0;
       case "smoke": {
         const app = valueOf(args, "--app");
-        await smoke(system, app === undefined ? {} : { app });
+        await smoke(system, {
+          ...(app === undefined ? {} : { app }),
+          ...(args.includes("--signed-out") ? { signedOut: true } : {}),
+        });
         return 0;
       }
       case "install-test":

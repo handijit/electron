@@ -114,7 +114,15 @@ startApp({
 
 `startApp` starts in the one safe order: single-instance lock → `app://` scheme → logger and
 uncaught-error capture → `ready` → protocol handler, permission guards, theme, IPC handlers →
-`beforeWindow` → window. Every piece is exported on its own as well.
+`beforeWindow` → window → `afterWindow` once the window is on screen (1.10). Every piece is
+exported on its own as well.
+
+The secret store (and the session's restore, which reads it) belongs in `afterWindow`, never in
+`beforeWindow`: on macOS a build the keychain does not know yet asks the user for its item, and an
+awaited prompt before the window leaves the user with nothing on screen. `afterWindow` is not
+awaited by `startApp`; the window shows the program's own waiting state meanwhile, and a failure
+is logged. Started with `--use-mock-keychain` (`MOCK_KEYCHAIN_SWITCH`), `createSecretStore`
+keeps secrets in the process's memory and never calls `safeStorage`.
 
 `context.showWindow()` brings the main window to the front from anywhere: a hidden app (Cmd+H on
 macOS: `app.show()`), a minimized or hidden window, another program in front (`app.focus({ steal:
@@ -309,7 +317,8 @@ bindSchedulerTray({ scheduler, tray, programName });
 Every Han Dijit program builds, tests and releases the same way, so the code lives here once
 (FAZ5 P8) instead of in each program. The program's identity is its package.json: `name` is the
 slug (`oto-servis`), `productName` the ASCII name people see, `handijitProgram.smoke` what the
-first screen shows.
+first screen shows: `expect` (a local build), `dismiss` (buttons pressed on the way) and, 1.10,
+`signedOut` (a production build's first screen on a fresh computer, where nobody is signed in).
 
 ```js
 // electron-builder.config.mjs
@@ -343,13 +352,13 @@ import { resolveBuildTarget } from "@handijitcom/electron/build";
 
 The command, from the program's folder:
 
-| Command                                         | What                                                                                                                                                                                                                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `handijit-desktop release [--dry-run]`          | The local release on the owner's Mac: version and CHANGELOG, the program's `npm run verify` (1.9), production build, `check-deps`, signed and notarized macOS, unsigned Windows, fuses, smoke test of the packaged program (1.9), checksums, upload in the safe order, draft records |
-| `handijit-desktop smoke [--app <executable>]`   | Starts the built `out/` (or a packaged program) with a temporary data folder (1.8: a packaged program from a copy outside the project) and reads the first screen over CDP: the expected texts, no Node in the page, the bridge `invoke`/`on` only                                   |
-| `handijit-desktop install-test <A.exe> <B.exe>` | On a Windows machine: silent install, smoke, the higher version installed over it as the updater does (`/S --updated`), smoke again                                                                                                                                                  |
-| `handijit-desktop check-fuses <app or exe>…`    | Reads the packaged fuses back and fails on any difference                                                                                                                                                                                                                            |
-| `handijit-desktop check-deps`                   | After the build: every package `out/main` loads (the module graph, into the house packages) is in the production dependencies, so electron-builder packages it (1.8)                                                                                                                 |
+| Command                                                      | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `handijit-desktop release [--dry-run]`                       | The local release on the owner's Mac: version and CHANGELOG, the program's `npm run verify` (1.9), production build, `check-deps`, signed and notarized macOS, unsigned Windows, fuses, smoke test of the packaged program (1.9), checksums, upload in the safe order, draft records                                                                                                                                                                                                                              |
+| `handijit-desktop smoke [--app <executable>] [--signed-out]` | Starts the built `out/` (or a packaged program) with a temporary data folder (1.8: a packaged program from a copy outside the project; 1.10: also `--user-data-dir`, which a production build honours) and the key store mocked (`--use-mock-keychain`, `--password-store=basic`: the user's keychain is never read or written), then reads the first screen over CDP: the expected texts (`--signed-out`: `smoke.signedOut`, the release's production build), no Node in the page, the bridge `invoke`/`on` only |
+| `handijit-desktop install-test <A.exe> <B.exe>`              | On a Windows machine: silent install, smoke, the higher version installed over it as the updater does (`/S --updated`), smoke again                                                                                                                                                                                                                                                                                                                                                                               |
+| `handijit-desktop check-fuses <app or exe>…`                 | Reads the packaged fuses back and fails on any difference                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `handijit-desktop check-deps`                                | After the build: every package `out/main` loads (the module graph, into the house packages) is in the production dependencies, so electron-builder packages it (1.8)                                                                                                                                                                                                                                                                                                                                              |
 
 Release secrets come from the environment only (`DESKTOP_MAC_SIGN`, `APPLE_API_KEY`,
 `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, `CSC_NAME`, `RELEASE_API_TOKEN`, `RELEASE_SSH_HOST`) and
