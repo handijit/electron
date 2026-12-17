@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { release } from "../../lib/tooling/cli/release";
+import { stampFolder, verifiedState } from "../../lib/tooling/cli/verify-stamp";
 import { EXPECTED_FUSE_STATES } from "../../lib/tooling/fuses";
 import { releaseFiles } from "../../lib/tooling/release-plan";
 import type { RunCall } from "../helpers/fake-system";
@@ -148,6 +149,46 @@ describe("release", () => {
       "  dry run without DESKTOP_MAC_SIGN=1: macOS ad-hoc signed, not notarized"
     );
     expect(logs.at(-1)).toMatch(/Dry run complete/);
+  });
+
+  test("should not verify content already verified, but always measure the package", async () => {
+    const git = (call: RunCall) =>
+      call.command === "git" && call.args[0] === "rev-parse"
+        ? { stdout: call.args[1] === "HEAD" ? "abc123\n" : "tree1\n" }
+        : undefined;
+    const probe = setup({ env: { HOME: "/h" }, run: git });
+    const state = verifiedState(probe.system);
+    const stamp = `${stampFolder(probe.system, SLUG)}/${state?.key ?? ""}`;
+    const stamped = {
+      [stamp]:
+        '{"commit":"abc123","tree":"tree1","verifiedAt":"2026-12-17T08:00:00.000Z"}',
+    };
+    const { system, runs, logs } = setup({
+      env: { HOME: "/h" },
+      run: git,
+      files: stamped,
+    });
+    await release(system, { dryRun: true });
+    const done = commands(runs);
+    expect(done).not.toContain("npm run verify");
+    expect(logs).toContain(
+      "  already verified at 2026-12-17T08:00:00.000Z on abc123 (same tree, dependencies, Node and Electron): not run again; --verify forces it"
+    );
+    for (const line of [
+      "npx electron-vite build",
+      "npx handijit-desktop check-deps",
+      "npx handijit-desktop smoke --app /p/dist/mac-arm64/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek --signed-out",
+    ])
+      expect(done).toContain(line);
+    expect(
+      done.some(
+        (line) => line.includes("--describe-fuses") || line.startsWith("/node")
+      )
+    ).toBe(true);
+
+    const forced = setup({ env: { HOME: "/h" }, run: git, files: stamped });
+    await release(forced.system, { dryRun: true, forceVerify: true });
+    expect(commands(forced.runs)).toContain("npm run verify");
   });
 
   test("should smoke test the x64 program on an Intel Mac", async () => {

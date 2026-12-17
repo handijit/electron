@@ -5,9 +5,13 @@ import { release } from "./release";
 import { smoke } from "./smoke";
 import { CommandError } from "./system";
 import type { System } from "./system";
+import { verifyOnce } from "./verify-stamp";
 
 const USAGE = `usage: handijit-desktop <command>
-  release [--dry-run]             the local release on the owner's Mac
+  release [--dry-run] [--verify]  the local release on the owner's Mac (--verify: run the
+                                  program's verify even if this content already passed it)
+  verify                          npm run verify; a pass on a clean tree is stamped in this
+                                  computer's cache (the pre-push hook's command)
   smoke [--app <executable>] [--signed-out]
                                   the first screen over CDP (built out/ or a packaged program;
                                   --signed-out: a production build's sign-in screen)
@@ -33,7 +37,13 @@ const runCli = async (
   try {
     switch (command) {
       case "release":
-        await release(system, { dryRun: args.includes("--dry-run") });
+        await release(system, {
+          dryRun: args.includes("--dry-run"),
+          forceVerify: args.includes("--verify"),
+        });
+        return 0;
+      case "verify":
+        verifyOnce(system, { reuse: false });
         return 0;
       case "smoke": {
         const app = valueOf(args, "--app");

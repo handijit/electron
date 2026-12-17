@@ -15,15 +15,18 @@ import type { Checksums } from "../release-plan";
 import { BUILD_TARGET_VARIABLE } from "../target";
 import { fail, runOrFail } from "./system";
 import type { System } from "./system";
+import { verifyOnce } from "./verify-stamp";
 
 /**
  * The local release of a program on the owner's Mac (ELECTRON_APP sections 11, 12, 18;
  * AGENT_GUIDE section 5; handijit-api docs/yayin.md):
  *
  *   1. version check (package.json against CHANGELOG.md), clean git tree, production target;
- *      the program's own `npm run verify` (lint, architecture, types, unit tests, QA gates): the
- *      release is the only place a private program is verified end to end, there is no CI for it
- *      (AGENT_GUIDE section 7, owner's decision 2026-12-16)
+ *      the program's own `npm run verify` (lint, architecture, types, unit tests, QA gates), once
+ *      per content: a clean tree whose key (HEAD's tree, dependencies, Node, Electron) already
+ *      passed it at pre-push (`handijit-desktop verify`, a stamp in this computer's cache) is not
+ *      verified again; `forceVerify` (--verify) runs it anyway. Everything after it measures the
+ *      package and always runs (AGENT_GUIDE section 4, owner's decision 2026-12-17)
  *   2. build: electron-vite, every package the built main side loads is packaged (`check-deps`),
  *      then one electron-builder run for macOS arm64 + x64 (Developer ID signature and
  *      notarization with DESKTOP_MAC_SIGN=1, ad-hoc otherwise) and Windows x64 NSIS (unsigned,
@@ -43,7 +46,10 @@ import type { System } from "./system";
  */
 const release = async (
   system: System,
-  { dryRun }: { readonly dryRun: boolean }
+  {
+    dryRun,
+    forceVerify = false,
+  }: { readonly dryRun: boolean; readonly forceVerify?: boolean }
 ): Promise<void> => {
   const { env, cwd } = system;
   const dist = join(cwd, "dist");
@@ -143,7 +149,7 @@ const release = async (
     fail(
       "package.json has no `verify` script: the release verifies the program first."
     );
-  runOrFail(system, "npm", ["run", "verify"]);
+  verifyOnce(system, { reuse: !forceVerify });
 
   // --- 2. Build ---
   step("Build (electron-vite, production target)");

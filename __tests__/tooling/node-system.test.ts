@@ -54,6 +54,10 @@ describe("createNodeSystem", () => {
     const file = join(folder, "a.txt");
     writeFileSync(file, "abc");
     expect(system.readText(file)).toBe("abc");
+    system.writeText(join(folder, "b", "c.txt"), "new");
+    expect(system.readText(join(folder, "b", "c.txt"))).toBe("new");
+    system.remove(join(folder, "b"));
+    expect(system.nodeVersion).toBe(process.version);
     expect(system.exists(file)).toBe(true);
     expect(system.list(folder)).toEqual(["a.txt"]);
     expect(system.size(file)).toBe(3);

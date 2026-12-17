@@ -31,6 +31,8 @@ type System = {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Node's own executable. */
   readonly execPath: string;
+  /** Node's version (`process.version`). */
+  readonly nodeVersion: string;
   /** Runs a command without a shell; the arguments never carry a secret. */
   readonly run: (
     command: string,
@@ -43,6 +45,8 @@ type System = {
     args: readonly string[]
   ) => { readonly stop: () => void };
   readonly readText: (path: string) => string;
+  /** Writes a text file, creating its folders. */
+  readonly writeText: (path: string, text: string) => void;
   readonly exists: (path: string) => boolean;
   readonly list: (directory: string) => string[];
   readonly size: (path: string) => number;

@@ -4,15 +4,17 @@ import {
   cpSync,
   createReadStream,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type { DevtoolsSend, System } from "./system";
 
@@ -64,6 +66,7 @@ const createNodeSystem = (cwd: string): System => {
     arch: process.arch,
     env: process.env,
     execPath: process.execPath,
+    nodeVersion: process.version,
     run: (command, args, options = {}) => {
       const result = spawnSync(command, [...args], {
         cwd,
@@ -89,6 +92,10 @@ const createNodeSystem = (cwd: string): System => {
       return { stop: () => void child.kill() };
     },
     readText: (path) => readFileSync(path, "utf8"),
+    writeText: (path, text) => {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text);
+    },
     exists: (path) => existsSync(path),
     list: (directory) => readdirSync(directory),
     size: (path) => statSync(path).size,

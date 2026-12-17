@@ -7,6 +7,25 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-17
+
+The release verified the same content the pre-push hook had just verified (~25 minutes for a
+program with its QA e2e). The full verification now runs once per content (owner, 2026-12-17).
+
+### Added
+
+- **`handijit-desktop verify`**: the pre-push hook's command. Runs `npm run verify`; a pass on a
+  clean tree that did not change while it ran is stamped in the machine-wide cache
+  (`~/Library/Caches/handijit/verified/<name>/<key>`), keyed by HEAD's tree hash, the installed
+  dependencies, Node, Electron and the machine, so every clone of the same content matches.
+- **`handijit-desktop release --verify`**: runs the program's verify even when it is stamped.
+
+### Changed
+
+- **`handijit-desktop release`** skips `npm run verify` when the tree is clean and its key is
+  stamped, and prints the stamp's time and commit. The production build, `check-deps`, signing,
+  the fuses and the packaged smoke test always run.
+
 ## [1.10.0] - 2026-12-17
 
 A production program showed no window at start, only the macOS keychain prompt: its start awaited

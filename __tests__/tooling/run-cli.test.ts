@@ -12,6 +12,7 @@ const calls = vi.hoisted(() => ({
   ),
   checkFuses: vi.fn(),
   checkDeps: vi.fn(),
+  verifyOnce: vi.fn(),
 }));
 vi.mock("../../lib/tooling/cli/release", () => ({ release: calls.release }));
 vi.mock("../../lib/tooling/cli/smoke", () => ({ smoke: calls.smoke }));
@@ -20,6 +21,9 @@ vi.mock("../../lib/tooling/cli/install-test", () => ({
 }));
 vi.mock("../../lib/tooling/cli/check-deps", () => ({
   checkDeps: calls.checkDeps,
+}));
+vi.mock("../../lib/tooling/cli/verify-stamp", () => ({
+  verifyOnce: calls.verifyOnce,
 }));
 vi.mock("../../lib/tooling/cli/check-fuses", () => ({
   checkFuses: calls.checkFuses,
@@ -33,7 +37,17 @@ describe("runCli", () => {
   test("should run each command and answer 0", async () => {
     const { system } = fakeSystem();
     expect(await runCli(system, ["release", "--dry-run"])).toBe(0);
-    expect(calls.release).toHaveBeenCalledWith(system, { dryRun: true });
+    expect(calls.release).toHaveBeenCalledWith(system, {
+      dryRun: true,
+      forceVerify: false,
+    });
+    expect(await runCli(system, ["release", "--verify"])).toBe(0);
+    expect(calls.release).toHaveBeenLastCalledWith(system, {
+      dryRun: false,
+      forceVerify: true,
+    });
+    expect(await runCli(system, ["verify"])).toBe(0);
+    expect(calls.verifyOnce).toHaveBeenCalledWith(system, { reuse: false });
     expect(await runCli(system, ["smoke"])).toBe(0);
     expect(calls.smoke).toHaveBeenLastCalledWith(system, {});
     expect(await runCli(system, ["smoke", "--app", "/A"])).toBe(0);

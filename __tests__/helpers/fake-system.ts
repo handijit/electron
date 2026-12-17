@@ -42,6 +42,7 @@ const fakeSystem = (options: FakeSystemOptions = {}) => {
     arch: options.arch ?? "arm64",
     env: options.env ?? {},
     execPath: "/node",
+    nodeVersion: "v24.0.0",
     run: (command, args, runOptions) => {
       const call = { command, args, options: runOptions };
       runs.push(call);
@@ -56,6 +57,7 @@ const fakeSystem = (options: FakeSystemOptions = {}) => {
       if (text === undefined) throw new Error(`no file ${path}`);
       return text;
     },
+    writeText: (path, text) => void files.set(path, text),
     exists: (path) =>
       files.has(path) ||
       Object.keys(options.dirs ?? {}).some((dir) => dir === path),
