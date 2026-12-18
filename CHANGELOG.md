@@ -7,6 +7,21 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-18
+
+Back to the program from handijit.com (owner, 18 Dec 2026, S3).
+
+### Added
+
+- `programScheme(slug)` (`/build`): the program's own URL scheme, `handijit-<slug>`.
+- `createBuilderConfig` registers it with the operating system (`protocols`), so a finished page
+  on handijit.com (sign-in, payment, transfer, add-on) can send the browser to
+  `handijit-<slug>://…`. `startApp`'s `deepLink` already focuses the window and hands the link over
+  (`open-url` on macOS, `second-instance` on Windows).
+- `AuthOptions.returnUrl`: the sign-in's "done" page moves the browser to the program's deep link
+  (a meta refresh; the page runs no script) and keeps a "Programa dön" link as the fallback
+  (`ReturnPageLabels.returnLink`). Only a `handijit-…://` URL is used.
+
 ## [1.11.0] - 2026-12-17
 
 The release verified the same content the pre-push hook had just verified (~25 minutes for a

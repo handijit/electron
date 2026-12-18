@@ -1,5 +1,5 @@
 import { ELECTRON_FUSES } from "./fuses";
-import { programUrls } from "../shared/program-urls";
+import { programScheme, programUrls } from "../shared/program-urls";
 import { readProgram } from "./program";
 import type { ProgramPackage } from "./program";
 
@@ -60,6 +60,10 @@ const createBuilderConfig = ({
     asar: true,
     artifactName: `${program.slug}-\${version}-\${os}-\${arch}.\${ext}`,
     electronFuses: { ...ELECTRON_FUSES },
+    // 1.12 (S3): the program's own scheme, so handijit.com's finished pages can bring it back.
+    protocols: [
+      { name: program.productName, schemes: [programScheme(program.slug)] },
+    ],
     // The legacy NSIS toolset's makensis is x86_64-only; the unified bundle runs natively on an
     // Apple silicon Mac. On Windows the bundle's makensis.cmd wrapper breaks the version-info
     // arguments, so Windows keeps the legacy makensis.exe; the installer script is the same.

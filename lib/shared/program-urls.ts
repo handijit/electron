@@ -19,6 +19,14 @@ const programUrls = (slug: string): ProgramUrls => ({
   releaseApi: `https://api.handijit.com/api/release/products/${slug}/releases`,
 });
 
+/**
+ * 1.12: the program's own URL scheme, `handijit-<slug>` (owner, 18 Dec 2026, S3): handijit.com's
+ * pages that finish a sign-in, a payment, a transfer or an add-on send the browser to
+ * `handijit-<slug>://<event>`, and the program comes to the front and refreshes. The build
+ * registers it with the operating system (`createBuilderConfig`), `startProgram` at run time.
+ */
+const programScheme = (slug: string): string => `handijit-${slug}`;
+
 /** handijit's minimum-version policy of a program; none for a target that is not https. */
 const updatePolicyUrl = (apiBaseUrl: string, slug: string): string | null =>
   apiBaseUrl.startsWith("https://")
@@ -26,4 +34,4 @@ const updatePolicyUrl = (apiBaseUrl: string, slug: string): string | null =>
     : null;
 
 export type { ProgramUrls };
-export { programUrls, updatePolicyUrl };
+export { programScheme, programUrls, updatePolicyUrl };

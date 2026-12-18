@@ -57,6 +57,8 @@ type LoopbackListenerOptions = {
   readonly lingerMs?: number;
   /** The texts of the pages the browser is shown. */
   readonly pages?: Partial<ReturnPageLabels>;
+  /** 1.12: the program's deep link the "done" page sends the browser to. */
+  readonly returnUrl?: string | undefined;
 };
 
 type LoopbackListener = {
@@ -100,12 +102,13 @@ const startLoopbackListener = async (
     maxRefusedRequests = DEFAULT_MAX_REFUSED_REQUESTS,
     lingerMs = DEFAULT_LINGER_MS,
     pages: labels,
+    returnUrl,
   } = options;
   // A fixed port outside the range of the contract is a programming error: fail before binding.
   if (port !== 0) loopbackRedirectUri(port);
 
   const expectedState = digest(state);
-  const pages = renderReturnPages(labels);
+  const pages = renderReturnPages(labels, returnUrl);
   const headers = {
     "Cache-Control": "no-store",
     Connection: "close",

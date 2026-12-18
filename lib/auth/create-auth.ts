@@ -444,6 +444,7 @@ const createAuth = (options: AuthOptions): Auth => {
         state: attemptState,
         port: options.port,
         pages: options.returnPage,
+        returnUrl: options.returnUrl,
       });
     } catch (error) {
       logger.warn("The loopback listener could not be started", {

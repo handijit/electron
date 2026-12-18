@@ -47,4 +47,27 @@ describe("return pages", () => {
       `default-src 'none'; style-src 'sha256-${hash}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
     );
   });
+
+  test("1.12: with the program's deep link the done page moves there and keeps the link", () => {
+    const pages = renderReturnPages({}, "handijit-oto-servis://signed-in");
+    expect(pages.done).toContain(
+      '<meta http-equiv="refresh" content="0;url=handijit-oto-servis://signed-in">'
+    );
+    expect(pages.done).toContain(
+      '<a class="back" href="handijit-oto-servis://signed-in">Programa dön</a>'
+    );
+    expect(pages.denied).not.toContain("http-equiv");
+  });
+
+  test("1.12: a return URL outside the program's scheme is dropped", () => {
+    for (const url of [
+      "https://example.com",
+      "javascript:alert(1)",
+      'handijit-x://a"><script>',
+    ]) {
+      const pages = renderReturnPages({}, url);
+      expect(pages.done).not.toContain("http-equiv");
+      expect(pages.done).not.toContain('class="back"');
+    }
+  });
 });
