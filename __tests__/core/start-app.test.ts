@@ -97,6 +97,18 @@ afterEach(async () => {
 });
 
 describe("startApp", () => {
+  test("1.13: the app runs in Turkish before ready, whatever the computer's language", async () => {
+    let atReady: unknown[] | undefined;
+    app.whenReady.mockImplementationOnce(async () => {
+      atReady = app.commandLine.appendSwitch.mock.calls[0];
+    });
+    await startApp(options());
+    expect(atReady).toEqual(["lang", "tr-TR"]);
+    app.commandLine.appendSwitch.mockClear();
+    await startApp(options({ locale: "tr" }));
+    expect(app.commandLine.appendSwitch).toHaveBeenCalledWith("lang", "tr");
+  });
+
   test("should quit and resolve null when another instance runs", async () => {
     app.requestSingleInstanceLock.mockReturnValue(false);
     await expect(startApp(options())).resolves.toBeNull();

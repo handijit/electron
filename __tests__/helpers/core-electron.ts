@@ -113,6 +113,7 @@ const app = Object.assign(new EventEmitter(), {
   commandLine: {
     hasSwitch: vi.fn<(name: string) => boolean>(() => false),
     getSwitchValue: vi.fn<(name: string) => string>(() => ""),
+    appendSwitch: vi.fn<(name: string, value?: string) => void>(),
   },
   requestSingleInstanceLock: vi.fn((): boolean => true),
   quit: vi.fn(),

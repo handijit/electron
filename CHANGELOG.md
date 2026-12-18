@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-19
+
+### Added
+
+- **The program runs in Turkish (`locale`, default `tr-TR`).** `startApp` sets Chromium's language
+  before `ready`, so a date field reads "gg.aa.yyyy" and `navigator.language`/`Intl` are Turkish on a
+  Mac or PC set to English too (oto-servis QA showed "mm/dd/yyyy"). Measured on macOS with an
+  English user (`-AppleLanguages (en-US)`): without the switch "mm/dd/yyyy", with it "gg.aa.yyyy".
+
 ## [1.12.1] - 2026-12-18
 
 ### Fixed

@@ -107,6 +107,13 @@ type StartAppOptions<C extends Contract, L> = {
   /** Deep link handling. Leave it out for an app without a URL scheme. */
   deepLink?: DeepLinkOptions<L>;
   /**
+   * The app's language for Chromium (1.13): dates in `<input type="date">` ("gg.aa.yyyy"),
+   * `navigator.language`, `Intl` defaults. Default `tr-TR`, whatever the computer's language: a
+   * Han Dijit program is Turkish, and on an English Mac or PC the date fields said "mm/dd/yyyy".
+   * Set before `ready` (measured on macOS 27 with an English user: the switch takes effect).
+   */
+  locale?: string;
+  /**
    * Remember the main window's place (`createWindowState`): every main window opens where the last one was,
    * on a display that is still attached. The default size is `window.width` × `window.height` when given.
    * Created after `beforeWindow`, so a `store` may read a settings store opened there. Default: off.
@@ -135,6 +142,9 @@ const createThemeFileStore = async (): Promise<ThemePreferenceStore> => {
     set: (theme) => store.set({ theme }),
   };
 };
+
+/** The language every Han Dijit program runs in (1.13). */
+const APP_LOCALE = "tr-TR";
 
 const registerScheme = (scheme: string): void => {
   const script = process.argv[1];
@@ -168,10 +178,13 @@ const startApp = async <C extends Contract, L = never>({
   log,
   themeStore,
   deepLink,
+  locale = APP_LOCALE,
   windowState: windowStateOptions,
   beforeWindow,
   afterWindow,
 }: StartAppOptions<C, L>): Promise<AppContext<C> | null> => {
+  // Before anything else and before `ready`: Chromium reads its language at start.
+  app.commandLine.appendSwitch("lang", locale);
   let context: AppContext<C> | null = null;
   // Links that arrive before the window exists (a cold start through the URL scheme) wait here.
   const earlyLinks: string[] = [];
