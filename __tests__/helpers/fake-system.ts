@@ -22,6 +22,8 @@ type FakeSystemOptions = {
   /** Answers a run; default exit 0 with no output. */
   readonly run?: (call: RunCall) => Partial<RunResult> | undefined;
   readonly fetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** What the launched program's `stop` resolves: whether it exited (default true). */
+  readonly stopResult?: boolean;
   readonly devtools?: (socketUrl: string) => Promise<DevtoolsSend>;
 };
 
@@ -34,7 +36,7 @@ const fakeSystem = (options: FakeSystemOptions = {}) => {
   const removed: string[] = [];
   const copied: [string, string][] = [];
   const launched: { command: string; args: readonly string[] }[] = [];
-  const stop = vi.fn();
+  const stop = vi.fn(async () => options.stopResult ?? true);
   let clock = 0;
   const system: System = {
     cwd: "/p",

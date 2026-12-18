@@ -89,7 +89,30 @@ const createNodeSystem = (cwd: string): System => {
         env: childEnv(),
         stdio: ["ignore", "ignore", "inherit"],
       });
-      return { stop: () => void child.kill() };
+      const exited = new Promise<void>((resolve) => {
+        child.once("exit", () => resolve());
+      });
+      const gone = (): boolean =>
+        child.exitCode !== null || child.signalCode !== null;
+      const within = (ms: number): Promise<boolean> =>
+        Promise.race([
+          exited.then(() => true),
+          new Promise<boolean>((resolve) => {
+            setTimeout(() => resolve(gone()), ms).unref();
+          }),
+        ]);
+      return {
+        // 1.12.1: the copy a program runs from is removed only once it has exited; a program left
+        // running from a removed copy crashes at its next helper process (Electron's CHECK on the
+        // helper path), e.g. on a print preview.
+        stop: async (graceMs = 5000) => {
+          if (gone()) return true;
+          child.kill("SIGTERM");
+          if (await within(graceMs)) return true;
+          child.kill("SIGKILL");
+          return within(2000);
+        },
+      };
     },
     readText: (path) => readFileSync(path, "utf8"),
     writeText: (path, text) => {

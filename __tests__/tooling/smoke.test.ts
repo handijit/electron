@@ -154,6 +154,51 @@ describe("smoke", () => {
     expect(inits[0]?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  test("1.12.1 (O4): the copy is removed only after the program has exited; one that will not quit is kept and fails", async () => {
+    const page = pageWith([drawn, drawn]);
+    const order: string[] = [];
+    const made = fakeSystem({
+      files: { "/p/package.json": JSON.stringify(PACKAGE) },
+      fetch: async () => new Response(JSON.stringify([PAGE])),
+      devtools: vi.fn(async () => page.send),
+    });
+    made.stop.mockImplementationOnce(async () => {
+      order.push("stopped");
+      return true;
+    });
+    const remove = made.system.remove;
+    (made.system as { remove: (path: string) => void }).remove = (path) => {
+      order.push(`removed ${path}`);
+      remove(path);
+    };
+    await smoke(made.system, {
+      app: "/p/dist/mac-arm64/A.app/Contents/MacOS/A",
+    });
+    expect(order[0]).toBe("stopped");
+    expect(order).toContain("removed /tmp/ornek-program-package-x");
+
+    const stuck = fakeSystem({
+      files: { "/p/package.json": JSON.stringify(PACKAGE) },
+      fetch: async () => new Response(JSON.stringify([PAGE])),
+      devtools: vi.fn(async () => pageWith([drawn]).send),
+      stopResult: false,
+    });
+    await expect(
+      smoke(stuck.system, { app: "/p/dist/mac-arm64/A.app/Contents/MacOS/A" })
+    ).rejects.toThrow(/did not quit/);
+    expect(stuck.removed).toEqual([]);
+  });
+
+  test("1.12.1: a failed smoke test keeps its own failure even when the program will not quit", async () => {
+    const stuck = fakeSystem({
+      files: { "/p/package.json": JSON.stringify(PACKAGE) },
+      fetch: async () => new Response(JSON.stringify([PAGE])),
+      devtools: vi.fn(async () => pageWith([{ ...drawn, node: true }]).send),
+      stopResult: false,
+    });
+    await expect(smoke(stuck.system, {})).rejects.toThrow(/reach Node/);
+  });
+
   test("should start an installed program where it is", async () => {
     const { system, launched, copied } = setup([drawn]);
     await smoke(system, { app: "C:/Programs/A/A.exe", isolate: false });

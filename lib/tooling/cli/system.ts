@@ -40,10 +40,14 @@ type System = {
     options?: RunOptions
   ) => RunResult;
   /** Starts a long-running program; `stop` ends it. */
+  /**
+   * Starts a program. `stop` asks it to quit (SIGTERM), waits for it to exit, ends it (SIGKILL)
+   * after `graceMs` (default 5 s) and resolves whether it is gone (1.12.1).
+   */
   readonly launch: (
     command: string,
     args: readonly string[]
-  ) => { readonly stop: () => void };
+  ) => { readonly stop: (graceMs?: number) => Promise<boolean> };
   readonly readText: (path: string) => string;
   /** Writes a text file, creating its folders. */
   readonly writeText: (path: string, text: string) => void;

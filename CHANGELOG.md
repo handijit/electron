@@ -7,6 +7,18 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-18
+
+### Fixed
+
+- **The smoke test removed a program's copy while it was still running** (oto-servis O4: the
+  program quit at "Araç kabul fişini yazdır"). `stop` only sent a kill and the copy was removed
+  a second later; a program still running from it (or started from that path) crashed at its next
+  helper process (Electron's CHECK on the helper path, the print preview's frame). `launch().stop`
+  now sends SIGTERM, waits for the exit, sends SIGKILL after 5 s and says whether the program is
+  gone; the copy and the data folder are removed only after it, and a program that will not quit
+  fails the smoke test with its copy kept.
+
 ## [1.12.0] - 2026-12-18
 
 Back to the program from handijit.com (owner, 18 Dec 2026, S3).

@@ -43,9 +43,20 @@ describe("createNodeSystem", () => {
       "-e",
       "setTimeout(() => {}, 30000)",
     ]);
-    child.stop();
-    await system.sleep(5);
+    // 1.12.1: stop waits for the exit; a second stop of a gone program says so at once.
+    expect(await child.stop()).toBe(true);
+    expect(await child.stop()).toBe(true);
     expect(system.now()).toBeGreaterThan(0);
+  });
+
+  test("1.12.1: a program that ignores SIGTERM is killed after the grace", async () => {
+    const system = createNodeSystem(ROOT);
+    const child = system.launch(process.execPath, [
+      "-e",
+      "process.on('SIGTERM', () => {}); setTimeout(() => {}, 30000)",
+    ]);
+    await system.sleep(300);
+    expect(await child.stop(200)).toBe(true);
   });
 
   test("should read, list, measure, hash and remove files", async () => {

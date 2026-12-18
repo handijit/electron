@@ -146,6 +146,7 @@ const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
     `--remote-debugging-port=${port}`,
     ...smokeIsolationArgs(appData),
   ]);
+  let isPassed = false;
   try {
     const deadline = system.now() + (options.timeoutMs ?? 60_000);
     const page = await findPage(system, port, deadline);
@@ -184,12 +185,23 @@ const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
     system.log(
       `smoke: "${title}" drew its first screen; the bridge is invoke/on; no Node in the page${isolated === null ? "" : "; run from a copy outside the project"}`
     );
+    isPassed = true;
   } finally {
-    child.stop();
-    // Windows may hold a file of the closed program for a moment.
-    await system.sleep(1000);
-    system.remove(appData);
-    if (isolated !== null) system.remove(isolated);
+    // 1.12.1 (oto-servis O4): the copy is removed only after the program has exited. Removed under
+    // a running program, its next helper process (a print preview's frame) had no executable and
+    // the program quit at once.
+    const hasExited = await child.stop();
+    if (hasExited) {
+      // Windows may hold a file of the closed program for a moment.
+      await system.sleep(1000);
+      system.remove(appData);
+      if (isolated !== null) system.remove(isolated);
+    }
+    // A failure of the test itself stays the reported one.
+    if (!hasExited && isPassed)
+      fail(
+        "the program did not quit after the smoke test; its temporary copy was kept (end it by hand)"
+      );
   }
 };
 
