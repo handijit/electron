@@ -51,11 +51,14 @@ describe("createNodeSystem", () => {
 
   test("1.12.1: a program that ignores SIGTERM is killed after the grace", async () => {
     const system = createNodeSystem(ROOT);
+    // The program says when its SIGTERM handler is in place: a fixed wait raced a slow start
+    // (SIGTERM came first and ended it, so the SIGKILL path went untested on a busy machine).
+    const ready = join(system.tempDir("sigterm-"), "ready");
     const child = system.launch(process.execPath, [
       "-e",
-      "process.on('SIGTERM', () => {}); setTimeout(() => {}, 30000)",
+      `process.on('SIGTERM', () => {}); require('node:fs').writeFileSync(${JSON.stringify(ready)}, ''); setTimeout(() => {}, 30000)`,
     ]);
-    await system.sleep(300);
+    while (!system.exists(ready)) await system.sleep(20);
     expect(await child.stop(200)).toBe(true);
   });
 

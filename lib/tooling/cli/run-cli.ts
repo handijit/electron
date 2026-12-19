@@ -48,7 +48,10 @@ const runCli = async (
         return 0;
       case "verify":
         ensureSshKeepalive(system);
-        verifyOnce(system, { reuse: !args.includes("--force") });
+        verifyOnce(system, {
+          reuse: !args.includes("--force"),
+          forceFlag: "--force",
+        });
         return 0;
       case "smoke": {
         const app = valueOf(args, "--app");

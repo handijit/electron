@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-19
+
+### Fixed
+
+- **The skip message names the command's own flag**: `handijit-desktop verify` said "--verify
+  forces it", which is the release's flag; it now says "--force forces it".
+- **The SIGTERM test waits for the program's handler** instead of a fixed 300 ms: on a busy machine
+  SIGTERM came first, the SIGKILL path went unmeasured and the 100% coverage gate failed at random.
+
 ## [1.14.0] - 2026-12-19
 
 ### Changed

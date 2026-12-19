@@ -75,8 +75,11 @@ describe("verifyOnce", () => {
     verifyOnce(second.system, { reuse: true });
     expect(second.verifies()).toBe(0);
     expect(second.logs.at(-1)).toMatch(
-      /already verified at 1970-01-01T00:00:00.000Z on c0ffee123456/
+      /already verified at 1970-01-01T00:00:00.000Z on c0ffee123456.*--verify forces it$/
     );
+    // The pre-push command names its own flag.
+    verifyOnce(second.system, { reuse: true, forceFlag: "--force" });
+    expect(second.logs.at(-1)).toMatch(/--force forces it$/);
     // Forced (`--verify`): it runs.
     verifyOnce(second.system, { reuse: false });
     expect(second.verifies()).toBe(1);

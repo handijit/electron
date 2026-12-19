@@ -92,7 +92,10 @@ const stampFolder = (system: System, name: string): string => {
  */
 const verifyOnce = (
   system: System,
-  { reuse }: { readonly reuse: boolean }
+  {
+    reuse,
+    forceFlag = "--verify",
+  }: { readonly reuse: boolean; readonly forceFlag?: string }
 ): void => {
   const { name } = JSON.parse(
     system.readText(join(system.cwd, "package.json"))
@@ -105,7 +108,7 @@ const verifyOnce = (
   if (reuse && path !== undefined && system.exists(path)) {
     const stamp = JSON.parse(system.readText(path)) as Stamp;
     system.log(
-      `  already verified at ${stamp.verifiedAt} on ${stamp.commit.slice(0, 12)} (same tree, dependencies, Node and Electron): not run again; --verify forces it`
+      `  already verified at ${stamp.verifiedAt} on ${stamp.commit.slice(0, 12)} (same tree, dependencies, Node and Electron): not run again; ${forceFlag} forces it`
     );
     return;
   }
