@@ -19,9 +19,7 @@ const repo = ({
   const fake = fakeSystem({
     run: (call) => {
       if (call.args[0] === "remote")
-        return origin === undefined
-          ? { status: 2 }
-          : { stdout: `${origin}\n` };
+        return origin === undefined ? { status: 2 } : { stdout: `${origin}\n` };
       if (call.args.includes("--get"))
         return sshCommand === undefined
           ? { status: 1 }
