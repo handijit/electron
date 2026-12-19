@@ -7,6 +7,22 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-19
+
+### Changed
+
+- **`handijit-desktop verify` runs once per content**, as the release already did: a stamp of the
+  same tree, dependencies, Node and Electron skips it, so a push retried after a network failure is
+  not verified again (oto-servis 1.0.0 ran its 28-minute QA twice). `--force` runs it anyway.
+
+### Added
+
+- **ssh keepalives for the push.** `git push` opens its connection before the pre-push hook and
+  leaves it idle while the verify runs; GitHub closed it after a green 28-minute verify and the push
+  failed. `verify` sets `core.sshCommand` (`ServerAliveInterval=30`, `ServerAliveCountMax=20`) in
+  the repository's local git config when `origin` is an ssh address and no value is set; an
+  owner's value and https remotes are left alone.
+
 ## [1.13.0] - 2026-12-19
 
 ### Added

@@ -47,7 +47,9 @@ describe("runCli", () => {
       forceVerify: true,
     });
     expect(await runCli(system, ["verify"])).toBe(0);
-    expect(calls.verifyOnce).toHaveBeenCalledWith(system, { reuse: false });
+    expect(calls.verifyOnce).toHaveBeenLastCalledWith(system, { reuse: true });
+    expect(await runCli(system, ["verify", "--force"])).toBe(0);
+    expect(calls.verifyOnce).toHaveBeenLastCalledWith(system, { reuse: false });
     expect(await runCli(system, ["smoke"])).toBe(0);
     expect(calls.smoke).toHaveBeenLastCalledWith(system, {});
     expect(await runCli(system, ["smoke", "--app", "/A"])).toBe(0);

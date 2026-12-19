@@ -3,6 +3,7 @@ import { checkFuses } from "./check-fuses";
 import { installTest } from "./install-test";
 import { release } from "./release";
 import { smoke } from "./smoke";
+import { ensureSshKeepalive } from "./ssh-keepalive";
 import { CommandError } from "./system";
 import type { System } from "./system";
 import { verifyOnce } from "./verify-stamp";
@@ -10,8 +11,11 @@ import { verifyOnce } from "./verify-stamp";
 const USAGE = `usage: handijit-desktop <command>
   release [--dry-run] [--verify]  the local release on the owner's Mac (--verify: run the
                                   program's verify even if this content already passed it)
-  verify                          npm run verify; a pass on a clean tree is stamped in this
-                                  computer's cache (the pre-push hook's command)
+  verify [--force]                npm run verify once per content: a pass on a clean tree is
+                                  stamped in this computer's cache and the same content is not
+                                  verified again (--force runs it anyway); an ssh origin gets
+                                  keepalives so the push survives a long verify (the pre-push
+                                  hook's command)
   smoke [--app <executable>] [--signed-out]
                                   the first screen over CDP (built out/ or a packaged program;
                                   --signed-out: a production build's sign-in screen)
@@ -43,7 +47,8 @@ const runCli = async (
         });
         return 0;
       case "verify":
-        verifyOnce(system, { reuse: false });
+        ensureSshKeepalive(system);
+        verifyOnce(system, { reuse: !args.includes("--force") });
         return 0;
       case "smoke": {
         const app = valueOf(args, "--app");
