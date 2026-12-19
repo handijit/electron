@@ -1,6 +1,5 @@
 // The build entry (Node only, no Electron): what a program's electron-builder configuration,
-// electron-vite configuration and `handijit-desktop` command read. One copy for every program
-// (FAZ5 P8).
+// electron-vite configuration and `handijit-desktop` command read. One copy for every program.
 export type { BuilderConfigOptions } from "./tooling/builder-config";
 export { createBuilderConfig } from "./tooling/builder-config";
 export type {

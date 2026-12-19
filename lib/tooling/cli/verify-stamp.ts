@@ -88,7 +88,7 @@ const stampFolder = (system: System, name: string): string => {
 /**
  * The program's full verification (`npm run verify`), once per content: with `reuse` a stamp of
  * the same key skips it. A pass on a clean tree that did not change while it ran records a stamp.
- * AGENT_GUIDE section 4, ELECTRON_APP sections 17 and 18 (owner's decision 2026-12-17).
+ * AGENT_GUIDE section 4, ELECTRON_APP sections 17 and 18.
  */
 const verifyOnce = (
   system: System,

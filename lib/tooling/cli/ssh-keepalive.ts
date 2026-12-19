@@ -10,7 +10,7 @@ const isSshRemote = (url: string): boolean =>
 /**
  * `git push` opens the connection before the pre-push hook and leaves it idle while the full
  * verify runs (about 30 minutes with the QA gates); GitHub closes an idle ssh connection, so the
- * push failed after a green verify (oto-servis 1.0.0, 19 Dec 2026). A repository whose `origin`
+ * push failed after a green verify. A repository whose `origin`
  * is an ssh address gets `core.sshCommand` with keepalives in its own (local) git config, once;
  * a value the owner set is never changed, and an https remote needs nothing.
  */

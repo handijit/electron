@@ -8,7 +8,7 @@ import registerUpdateIpc from "./update-ipc";
 
 /** Options of `startProgramUpdater`. */
 type ProgramUpdaterOptions = {
-  /** The program's slug (D36): the feed on indir.handijit.com and the policy's product. */
+  /** The program's slug: the feed on indir.handijit.com and the policy's product. */
   readonly slug: string;
   /** handijit-api's base of this build (`/api` included); the policy is read only over https. */
   readonly apiBaseUrl: string;

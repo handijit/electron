@@ -27,10 +27,10 @@ const requireEnv = (
 
 /**
  * The electron-builder configuration of a Han Dijit program (ELECTRON_APP sections 11-12), all
- * from its package.json: `<slug>-<version>-<os>-<arch>.<ext>` artifacts, the fuses, the D35 logo
+ * from its package.json: `<slug>-<version>-<os>-<arch>.<ext>` artifacts, the fuses, the program logo
  * files `npm run identity` writes (`build/identity/<slug>.icns|.ico`), macOS dmg + zip for arm64
- * and x64, Windows x64 NSIS per user and unsigned (decision D34, `verifyUpdateCodeSignature:
- * false`), data kept on uninstall (D33), the generic feed on indir.handijit.com.
+ * and x64, Windows x64 NSIS per user and unsigned (AGENT_GUIDE §5, `verifyUpdateCodeSignature:
+ * false`), data kept on uninstall (program-docs ORTAK.md §12), the generic feed on indir.handijit.com.
  *
  * `DESKTOP_MAC_SIGN=1` signs with Developer ID, hardened runtime and notarization (the notary
  * key from `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`); otherwise macOS is ad-hoc
@@ -86,7 +86,7 @@ const createBuilderConfig = ({
     win: {
       target: [{ target: "nsis", arch: ["x64"] }],
       icon: `${identity}.ico`,
-      // Unsigned by decision D34: written out, so that a certificate added by accident does not
+      // Unsigned (AGENT_GUIDE §5): written out, so that a certificate added by accident does not
       // make installed programs refuse every update.
       verifyUpdateCodeSignature: false,
       signAndEditExecutable: true,
@@ -97,7 +97,7 @@ const createBuilderConfig = ({
       perMachine: false,
       shortcutName: program.productName,
       uninstallDisplayName: program.productName,
-      // The data and its backups stay on this computer (D33).
+      // The data and its backups stay on this computer (program-docs ORTAK.md §12).
       deleteAppDataOnUninstall: false,
     },
     publish: { provider: "generic", url: programUrls(program.slug).feedUrl },

@@ -154,7 +154,7 @@ describe("smoke", () => {
     expect(inits[0]?.signal).toBeInstanceOf(AbortSignal);
   });
 
-  test("1.12.1 (O4): the copy is removed only after the program has exited; one that will not quit is kept and fails", async () => {
+  test("1.12.1: the copy is removed only after the program has exited; one that will not quit is kept and fails", async () => {
     const page = pageWith([drawn, drawn]);
     const order: string[] = [];
     const made = fakeSystem({

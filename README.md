@@ -315,7 +315,7 @@ bindSchedulerTray({ scheduler, tray, programName });
 ## A program's build, release and tests (`/build`, `handijit-desktop`)
 
 Every Han Dijit program builds, tests and releases the same way, so the code lives here once
-(FAZ5 P8) instead of in each program. The program's identity is its package.json: `name` is the
+instead of in each program. The program's identity is its package.json: `name` is the
 slug (`oto-servis`), `productName` the ASCII name people see, `handijitProgram.smoke` what the
 first screen shows: `expect` (a local build), `dismiss` (buttons pressed on the way) and, 2.0,
 `activation` (a production build's first screen on a fresh computer: the license's activation).
@@ -339,9 +339,10 @@ import { resolveBuildTarget } from "@handijitcom/electron/build";
 ```
 
 - `createBuilderConfig`: `<slug>-<version>-<os>-<arch>.<ext>` artifacts, the fuses of
-  ELECTRON_APP section 12, the D35 logo files `build/identity/<slug>.icns|.ico`, macOS dmg + zip
-  (arm64, x64; Developer ID and notarization with `DESKTOP_MAC_SIGN=1`, ad-hoc otherwise),
-  Windows x64 NSIS per user and unsigned (D34), data kept on uninstall (D33), the generic feed
+  ELECTRON_APP section 12, the program logo files `build/identity/<slug>.icns|.ico`, macOS
+  dmg and zip (arm64, x64; Developer ID and notarization with `DESKTOP_MAC_SIGN=1`, ad-hoc
+  otherwise), Windows x64 NSIS per user and unsigned (AGENT_GUIDE §5), data kept on uninstall
+  (backups stay on the user's computer, program-docs ORTAK.md §12), the generic feed
   `https://indir.handijit.com/<slug>/`.
 - `resolveBuildTarget(env)`: `{ name, apiBaseUrl, license, testHooks }`, `local` (`license:
 "test"`, a local licence, test hooks) unless `HANDIJIT_TARGET=production` (`license:

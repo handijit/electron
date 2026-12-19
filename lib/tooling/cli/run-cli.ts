@@ -29,7 +29,7 @@ const valueOf = (args: readonly string[], flag: string): string | undefined => {
 };
 
 /**
- * The `handijit-desktop` command (FAZ5 P8): one copy of a program's release, smoke test, Windows
+ * The `handijit-desktop` command: one copy of a program's release, smoke test, Windows
  * install test and fuse check for every Han Dijit program. Answers the exit code; a failure
  * prints its message.
  */

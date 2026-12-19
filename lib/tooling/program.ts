@@ -21,9 +21,9 @@ type SmokeSettings = {
 
 /** A program of Han Dijit as the build, the release and the tests read it. */
 type Program = {
-  /** The slug (`oto-servis`, D36): package name, download folder, licence product, logo. */
+  /** The slug (`oto-servis`, program-docs ORTAK.md §15): package name, download folder, licence product, logo. */
   readonly slug: string;
-  /** The ASCII name people see (D28): bundle, executable, data folder. */
+  /** The ASCII name people see: bundle, executable, data folder. */
   readonly productName: string;
   /** The version of package.json. */
   readonly version: string;

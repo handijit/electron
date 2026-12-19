@@ -189,7 +189,7 @@ const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
     );
     isPassed = true;
   } finally {
-    // 1.12.1 (oto-servis O4): the copy is removed only after the program has exited. Removed under
+    // 1.12.1: the copy is removed only after the program has exited. Removed under
     // a running program, its next helper process (a print preview's frame) had no executable and
     // the program quit at once.
     const hasExited = await child.stop();

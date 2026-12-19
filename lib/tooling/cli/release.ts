@@ -26,11 +26,11 @@ import { verifyOnce } from "./verify-stamp";
  *      per content: a clean tree whose key (HEAD's tree, dependencies, Node, Electron) already
  *      passed it at pre-push (`handijit-desktop verify`, a stamp in this computer's cache) is not
  *      verified again; `forceVerify` (--verify) runs it anyway. Everything after it measures the
- *      package and always runs (AGENT_GUIDE section 4, owner's decision 2026-12-17)
+ *      package and always runs (AGENT_GUIDE section 4)
  *   2. build: electron-vite, every package the built main side loads is packaged (`check-deps`),
  *      then one electron-builder run for macOS arm64 + x64 (Developer ID signature and
  *      notarization with DESKTOP_MAC_SIGN=1, ad-hoc otherwise) and Windows x64 NSIS (unsigned,
- *      decision D34)
+ *      AGENT_GUIDE section 5)
  *   3. macOS: sign, notarize and staple the dmgs; codesign, spctl, stapler; fuses read back; the
  *      packaged program of this Mac's architecture started and its first screen read (`smoke`)
  *   4. checksums (base64 SHA-512, size) cross-checked with the channel files
@@ -140,7 +140,7 @@ const release = async (
     note(
       "dry run without DESKTOP_MAC_SIGN=1: macOS ad-hoc signed, not notarized"
     );
-  note("Windows: unsigned by decision (D34, ELECTRON_APP section 12)");
+  note("Windows: unsigned (AGENT_GUIDE section 5, ELECTRON_APP section 12)");
 
   step(
     "Verify (npm run verify: lint, architecture, types, unit tests, QA gates)"
