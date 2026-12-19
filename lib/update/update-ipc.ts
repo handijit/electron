@@ -18,7 +18,7 @@ const createUpdateHandlers = (updater: Updater): Handlers<UpdateContract> => ({
   "update:check": () => updater.check(),
   "update:download": () => updater.download(),
   "update:install": () => updater.install(),
-  "update:open-download-page": () => updater.openDownloadPage(),
+  "update:open-installer": () => updater.openInstaller(),
 });
 
 type RegisterUpdateIpcOptions = {

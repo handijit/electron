@@ -36,7 +36,6 @@ const startProgramUpdater = ({
   const updater = createUpdater({
     engine,
     feedUrl: urls.feedUrl,
-    downloadPageUrl: urls.downloadPageUrl,
     logger: context.logger,
     ...(policyUrl === null ? {} : { policy: { url: policyUrl } }),
   });

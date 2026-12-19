@@ -12,8 +12,8 @@ type UseUpdateResult = {
   readonly download: UpdateClient["download"];
   /** Restarts into the downloaded update (while an update is required: downloads first). */
   readonly install: UpdateClient["install"];
-  /** Opens the page the new version can be downloaded from by hand. */
-  readonly openDownloadPage: UpdateClient["openDownloadPage"];
+  /** Opens the new version's installer on the feed (`UpdateInfo.installerUrl`), for a manual install. */
+  readonly openInstaller: UpdateClient["openInstaller"];
 };
 
 // There is no updater on a server: the first render shows nothing.
@@ -39,7 +39,7 @@ const useUpdate = (client: UpdateClient = updateClient): UseUpdateResult => {
       check: client.check,
       download: client.download,
       install: client.install,
-      openDownloadPage: client.openDownloadPage,
+      openInstaller: client.openInstaller,
     }),
     [state, client]
   );

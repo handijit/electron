@@ -8,7 +8,7 @@ const UPDATE_CHANNELS = {
     "update:check": true,
     "update:download": true,
     "update:install": true,
-    "update:open-download-page": true,
+    "update:open-installer": true,
   },
   events: {
     "update:state-changed": true,

@@ -21,9 +21,21 @@ browser sign-in itself (`/auth`, `/auth-react`) stays: client programs (Beta Oto
   longer moves to a program's deep link.
 - **`BuildTarget.webUrl`**: a program builds no sign-in page address; `license: "test" | "handijit"`
   stays and selects `@handijitcom/license`'s local or production license.
+- **`UpdaterOptions.downloadPageUrl`** and **`ProgramUrls.downloadPageUrl`**: a program's page on
+  handijit.com offers no download.
 
 ### Changed
 
+- **The updater's manual way is the installer on the feed.** `UpdateInfo.installerUrl` is the
+  feed's file for this computer (`<feedUrl>/<file>`: the Windows `.exe`, the macOS `.dmg`, else its
+  `.zip`; only on the feed's own host). `Updater.openDownloadPage`, `UpdateClient.openDownloadPage`
+  and the channel `update:open-download-page` are `openInstaller` and `update:open-installer`: the
+  browser downloads that file. The `unsupported` status keeps the update it knew (`update`). The
+  banner and the gate offer "Kurulum dosyasını indir" after a failed install or in a build that
+  cannot install the update, only when an installer is known; otherwise they say "Yeni sürüm için
+  Han Dijit'e başvurun". Labels: `downloadManually` is `downloadInstaller`, new
+  `cannotSelfUpdateContact`; `notYetAvailable` no longer offers a download. The `INSTALL` and
+  `SIGNATURE` messages say "Kurulum dosyasını indirip çalıştırın ya da Han Dijit'e başvurun."
 - **The release's packaged smoke test waits for the license's activation screen**:
   `handijitProgram.smoke.signedOut` is `handijitProgram.smoke.activation` and
   `handijit-desktop smoke --signed-out` is `--activation`. A program names the activation screen's

@@ -5,6 +5,8 @@ import {
   toUpdateProgress,
 } from "../../lib/update/update-info.helper";
 
+const FEED = "https://indir.handijit.com/ornek/";
+
 describe("toUpdateInfo", () => {
   test("should read a complete Windows feed entry", () => {
     expect(
@@ -20,13 +22,15 @@ describe("toUpdateInfo", () => {
           ],
         },
         "win32",
-        "x64"
+        "x64",
+        FEED
       )
     ).toEqual({
       version: "1.5.0",
       releaseDate: "2026-11-10T09:00:00.000Z",
       releaseNotes: "Faster start\n\nx",
       sizeBytes: 20,
+      installerUrl: "https://indir.handijit.com/ornek/app-1.5.0-win-x64.exe",
     });
   });
 
@@ -42,9 +46,39 @@ describe("toUpdateInfo", () => {
           ],
         },
         "darwin",
-        "arm64"
+        "arm64",
+        FEED
       )?.sizeBytes
     ).toBe(30);
+  });
+
+  test("2.0: should name the installer on the feed: the exe, the arch's dmg, else the zip", () => {
+    const info = (files: unknown, platform = "darwin", feed = FEED) =>
+      toUpdateInfo({ version: "1.5.0", files }, platform, "arm64", feed)
+        ?.installerUrl;
+    expect(
+      info([
+        { url: "app-1.5.0-mac-arm64.zip" },
+        { url: "app-1.5.0-mac-x64.dmg" },
+        { url: "app-1.5.0-mac-arm64.dmg" },
+      ])
+    ).toBe("https://indir.handijit.com/ornek/app-1.5.0-mac-arm64.dmg");
+    expect(info([{ url: "app-1.5.0-mac-arm64.zip" }])).toBe(
+      "https://indir.handijit.com/ornek/app-1.5.0-mac-arm64.zip"
+    );
+    // A feed URL without its trailing slash names the same folder.
+    expect(
+      info([{ url: "a b.dmg" }], "darwin", "https://indir.handijit.com/ornek")
+    ).toBe("https://indir.handijit.com/ornek/a%20b.dmg");
+    expect(info([{ url: "app.zip" }], "win32")).toBeNull();
+    expect(info(undefined)).toBeNull();
+    // Never another site, whatever the feed says.
+    expect(info([{ url: "https://evil.example/app.dmg" }])).toBeNull();
+    expect(info([{ url: "//evil.example/app.dmg" }])).toBeNull();
+    expect(info([{ url: "https://[bad.dmg" }])).toBeNull();
+    expect(info([{ url: "https://indir.handijit.com/ornek/x.dmg" }])).toBe(
+      "https://indir.handijit.com/ornek/x.dmg"
+    );
   });
 
   test("should join a list of notes and drop empty ones", () => {
@@ -55,7 +89,8 @@ describe("toUpdateInfo", () => {
           releaseNotes: [{ note: "One" }, { note: null }, "x", { note: "Two" }],
         },
         "win32",
-        "x64"
+        "x64",
+        FEED
       )?.releaseNotes
     ).toBe("One\n\nTwo");
   });
@@ -70,24 +105,28 @@ describe("toUpdateInfo", () => {
           files: [{ url: "app.exe", size: 0 }],
         },
         "win32",
-        "x64"
+        "x64",
+        FEED
       )
     ).toEqual({
       version: "1.5.0",
       releaseDate: null,
       releaseNotes: null,
       sizeBytes: null,
+      installerUrl: "https://indir.handijit.com/ornek/app.exe",
     });
     expect(
-      toUpdateInfo({ version: "1.5.0", releaseDate: 5 }, "win32", "x64")
+      toUpdateInfo({ version: "1.5.0", releaseDate: 5 }, "win32", "x64", FEED)
     ).toEqual({
       version: "1.5.0",
       releaseDate: null,
       releaseNotes: null,
       sizeBytes: null,
+      installerUrl: null,
     });
     expect(
-      toUpdateInfo({ version: "1.5.0", files: [] }, "win32", "x64")?.sizeBytes
+      toUpdateInfo({ version: "1.5.0", files: [] }, "win32", "x64", FEED)
+        ?.sizeBytes
     ).toBeNull();
   });
 
@@ -95,14 +134,15 @@ describe("toUpdateInfo", () => {
     const notes = toUpdateInfo(
       { version: "1.5.0", releaseNotes: "a".repeat(5000) },
       "win32",
-      "x64"
+      "x64",
+      FEED
     )?.releaseNotes;
     expect(notes).toHaveLength(4000);
   });
 
   test("should refuse what is not a version", () => {
-    expect(toUpdateInfo({ version: "v1" }, "win32", "x64")).toBeNull();
-    expect(toUpdateInfo(null, "win32", "x64")).toBeNull();
+    expect(toUpdateInfo({ version: "v1" }, "win32", "x64", FEED)).toBeNull();
+    expect(toUpdateInfo(null, "win32", "x64", FEED)).toBeNull();
   });
 });
 

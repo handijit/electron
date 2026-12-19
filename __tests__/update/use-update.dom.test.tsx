@@ -22,7 +22,7 @@ describe("useUpdate", () => {
     expect(result.current.check).toBe(client.check);
     expect(result.current.download).toBe(client.download);
     expect(result.current.install).toBe(client.install);
-    expect(result.current.openDownloadPage).toBe(client.openDownloadPage);
+    expect(result.current.openInstaller).toBe(client.openInstaller);
   });
 
   test("should subscribe and unsubscribe cleanly under StrictMode", () => {

@@ -56,6 +56,48 @@ const sizeOf = (
   return size > 0 ? size : null;
 };
 
+/** The file of `files` with one of the extensions, in their order, the arch's first. */
+const fileOf = (
+  files: readonly Shape[],
+  extensions: readonly string[],
+  arch: string
+): string | null => {
+  for (const extension of extensions) {
+    const names = files
+      .map(({ url }) => url)
+      .filter(
+        (url): url is string =>
+          typeof url === "string" && url.endsWith(extension)
+      );
+    const name = names.find((url) => url.includes(arch)) ?? names[0];
+    if (name !== undefined) return name;
+  }
+  return null;
+};
+
+/**
+ * The installer a person runs by hand (2.0): the Windows `.exe`, the macOS `.dmg` (else its
+ * `.zip`), as an address on the feed. Only a file on the feed's own host is taken: a name or a
+ * path under it, never another site.
+ */
+const installerOf = (
+  files: unknown,
+  platform: string,
+  arch: string,
+  feedUrl: string
+): string | null => {
+  if (!Array.isArray(files)) return null;
+  const name = fileOf(
+    files.filter(isShape),
+    platform === "darwin" ? [".dmg", ".zip"] : [".exe"],
+    arch
+  );
+  if (name === null) return null;
+  const base = new URL(feedUrl.endsWith("/") ? feedUrl : `${feedUrl}/`);
+  const url = URL.canParse(name, base) ? new URL(name, base) : null;
+  return url !== null && url.origin === base.origin ? url.href : null;
+};
+
 /**
  * Turns what the engine reports about a version into the state's `UpdateInfo`. Returns `null`
  * when the version is not a version this package can compare: such a feed is refused.
@@ -63,7 +105,8 @@ const sizeOf = (
 const toUpdateInfo = (
   raw: unknown,
   platform: string,
-  arch: string
+  arch: string,
+  feedUrl: string
 ): UpdateInfo | null => {
   if (!isShape(raw) || !isVersion(raw.version)) return null;
   return {
@@ -71,6 +114,7 @@ const toUpdateInfo = (
     releaseDate: toIsoDate(raw.releaseDate),
     releaseNotes: toPlainNotes(raw.releaseNotes),
     sizeBytes: sizeOf(raw.files, platform, arch),
+    installerUrl: installerOf(raw.files, platform, arch, feedUrl),
   };
 };
 

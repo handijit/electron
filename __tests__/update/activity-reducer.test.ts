@@ -29,6 +29,7 @@ const FAILED: UpdateActivity = { status: "error", error: ERROR, update: null };
 const UNSUPPORTED: UpdateActivity = {
   status: "unsupported",
   reason: "platform",
+  update: null,
 };
 
 describe("reduceActivity", () => {
@@ -41,7 +42,10 @@ describe("reduceActivity", () => {
   test("should become unsupported from anywhere else", () => {
     expect(
       reduceActivity(DOWNLOADING, { type: "unsupported", reason: "unsigned" })
-    ).toEqual({ status: "unsupported", reason: "unsigned" });
+    ).toEqual({ status: "unsupported", reason: "unsigned", update: INFO });
+    expect(
+      reduceActivity(IDLE, { type: "unsupported", reason: "development" })
+    ).toEqual({ status: "unsupported", reason: "development", update: null });
   });
 
   test("should start a check unless one runs or a download is held", () => {

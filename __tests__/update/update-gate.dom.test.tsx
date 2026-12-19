@@ -171,25 +171,47 @@ describe("UpdateGate", () => {
     ).toBeTruthy();
   });
 
-  test("should offer a retry and the manual download after a failure", () => {
+  test("2.0: should offer a retry, and the installer when the failed update names one", () => {
     const { client } = renderGate(
-      required({ status: "error", error: ERROR, update: null })
+      required({ status: "error", error: ERROR, update: INFO })
     );
     expect(screen.getByText("Sunucu yok.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
-    fireEvent.click(screen.getByRole("button", { name: "Yeni sürümü indir" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kurulum dosyasını indir" })
+    );
     expect(client.install).toHaveBeenCalledTimes(1);
-    expect(client.openDownloadPage).toHaveBeenCalledTimes(1);
+    expect(client.openInstaller).toHaveBeenCalledTimes(1);
+    cleanup();
+    renderGate(required({ status: "error", error: ERROR, update: null }));
+    expect(
+      screen.queryByRole("button", { name: "Kurulum dosyasını indir" })
+    ).toBeNull();
   });
 
-  test("should offer only the manual download where the build cannot update itself", () => {
+  test("2.0: should offer only the installer where the build cannot update itself, else Han Dijit", () => {
     const { client } = renderGate(
-      required({ status: "unsupported", reason: "unsigned" })
+      required({ status: "unsupported", reason: "unsigned", update: INFO })
     );
-    const button = screen.getByRole("button", { name: "Yeni sürümü indir" });
+    expect(
+      screen.getByText(/Kurulum dosyasını indirip çalıştırın/)
+    ).toBeTruthy();
+    const button = screen.getByRole("button", {
+      name: "Kurulum dosyasını indir",
+    });
     expect(document.activeElement).toBe(button);
     fireEvent.click(button);
-    expect(client.openDownloadPage).toHaveBeenCalledTimes(1);
+    expect(client.openInstaller).toHaveBeenCalledTimes(1);
+    cleanup();
+    renderGate(
+      required({ status: "unsupported", reason: "platform", update: null })
+    );
+    expect(
+      screen.getByText(/Yeni sürüm için Han Dijit'e başvurun/)
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Kurulum dosyasını indir" })
+    ).toBeNull();
   });
 
   test("should say the version has not arrived yet and offer a retry", () => {
@@ -198,6 +220,9 @@ describe("UpdateGate", () => {
         labels: { retry: "Try again" },
       });
       expect(screen.getByText(/henüz ulaşmadı/)).toBeTruthy();
+      expect(
+        screen.queryByRole("button", { name: "Kurulum dosyasını indir" })
+      ).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(client.check).toHaveBeenCalledTimes(1);
       cleanup();

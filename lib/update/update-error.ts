@@ -9,9 +9,10 @@ const UPDATE_ERROR_MESSAGES: Readonly<Record<UpdateErrorCode, string>> = {
   INVALID_FEED: "Güncelleme bilgisi okunamadı. Biraz sonra yeniden deneyin.",
   CHECKSUM: "İndirilen dosya doğrulanamadı. Yeniden deneyin.",
   SIGNATURE:
-    "Güncelleme dosyasının imzası doğrulanamadı. Yeni sürümü indirip elle kurabilirsiniz.",
+    "Güncelleme dosyasının imzası doğrulanamadı. Kurulum dosyasını indirip çalıştırın ya da Han Dijit'e başvurun.",
   DISK: "Güncelleme diske yazılamadı. Boş disk alanını kontrol edip yeniden deneyin.",
-  INSTALL: "Güncelleme kurulamadı. Yeni sürümü indirip elle kurabilirsiniz.",
+  INSTALL:
+    "Güncelleme kurulamadı. Kurulum dosyasını indirip çalıştırın ya da Han Dijit'e başvurun.",
   NOT_IN_APPLICATIONS:
     "Program Uygulamalar klasöründe olmadığı için güncellenemiyor. Programı Uygulamalar klasörüne taşıyıp yeniden açın.",
   UNKNOWN:

@@ -104,8 +104,7 @@ const UpdateBanner = ({
   labels,
   className,
 }: UpdateBannerProps): ReactElement => {
-  const { state, check, download, install, openDownloadPage } =
-    useUpdate(client);
+  const { state, check, download, install, openInstaller } = useUpdate(client);
   const text = useMemo(
     () => ({ ...DEFAULT_UPDATE_LABELS, ...labels }),
     [labels]
@@ -287,14 +286,26 @@ const UpdateBanner = ({
               title: text.errorTitle,
               note: current.error.message,
               actions: (
-                <Button
-                  variant={UIVariant.SECONDARY}
-                  size={UISize.SMALL}
-                  // With an update at hand the failure was a download: get it again.
-                  onClick={run(current.update === null ? check : download)}
-                >
-                  {text.retry}
-                </Button>
+                <>
+                  <Button
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.SMALL}
+                    // With an update at hand the failure was a download: get it again.
+                    onClick={run(current.update === null ? check : download)}
+                  >
+                    {text.retry}
+                  </Button>
+                  {current.update?.installerUrl == null ? null : (
+                    <Button
+                      variant={UIVariant.SECONDARY}
+                      size={UISize.SMALL}
+                      startIcon={<DownloadIcon />}
+                      onClick={run(openInstaller)}
+                    >
+                      {text.downloadInstaller}
+                    </Button>
+                  )}
+                </>
               ),
               isClosable: true,
             };
@@ -306,17 +317,21 @@ const UpdateBanner = ({
               key: "unsupported",
               icon: <WarningIcon />,
               title: text.unsupported,
-              note: text.cannotSelfUpdate,
-              actions: (
-                <Button
-                  variant={UIVariant.SECONDARY}
-                  size={UISize.SMALL}
-                  startIcon={<DownloadIcon />}
-                  onClick={run(openDownloadPage)}
-                >
-                  {text.downloadManually}
-                </Button>
-              ),
+              ...(current.update?.installerUrl == null
+                ? { note: text.cannotSelfUpdateContact }
+                : {
+                    note: text.cannotSelfUpdate,
+                    actions: (
+                      <Button
+                        variant={UIVariant.SECONDARY}
+                        size={UISize.SMALL}
+                        startIcon={<DownloadIcon />}
+                        onClick={run(openInstaller)}
+                      >
+                        {text.downloadInstaller}
+                      </Button>
+                    ),
+                  }),
               isClosable: true,
             };
 

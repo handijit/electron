@@ -503,7 +503,6 @@ startApp({
     updater = createUpdater({
       engine: electronUpdater.autoUpdater,
       feedUrl: "https://downloads.example.com/notes/",
-      downloadPageUrl: "https://example.com/notes/download",
       logger: context.logger,
       policy: { url: "https://api.example.com/products/notes/update-policy" },
     });
@@ -557,8 +556,13 @@ Han Dijit programs pass
   never waits for the endpoint. A stored `required` holds for 7 days (`requiredCacheTtlMs`),
   symmetric around the time it was fetched, then weakens to `recommended`.
 - **A required update ignores the staged rollout** and is looked for at once; when the feed has
-  nothing newer yet the gate offers the manual download and retries after 1, 2, 5 and then
-  every 15 minutes.
+  nothing newer yet the gate retries after 1, 2, 5 and then every 15 minutes.
+- **The manual way is the installer on the feed (2.0).** Each `UpdateInfo` carries
+  `installerUrl`, the feed's file for this computer (`<feedUrl>/<file>`: the Windows `.exe`, the
+  macOS `.dmg`, else its `.zip`; only a file on the feed's own host). When an update fails to
+  install, or the build cannot install it, the banner and the gate offer "Kurulum dosyasını
+  indir" (`openInstaller`, channel `update:open-installer`: the browser downloads the file);
+  without a known installer they say to contact Han Dijit.
 - **Nothing overlaps, nothing throws, nothing restarts unasked.** `autoDownload` is `false` by
   default, a downloaded update installs on quit, a failed background check shows nothing.
   Downgrades are refused twice (`allowDowngrade = false` before every check, plus a version
@@ -621,7 +625,7 @@ tokens; `useUpdate()` gives a program with its own design the same state.
 | `auth.client` (API client of `@handijit/core`)                     | `auth.fetch` and `auth.getAccessToken()`                                                                                |
 | `AuthUser.id: number`                                              | `AuthUser.id: string`; `name`, `email` may be `null`                                                                    |
 | `NOT_A_CUSTOMER`                                                   | `ACCOUNT_NOT_ALLOWED` (`403`, or `isAccountAllowed`); new `ACCESS_DENIED`                                               |
-| `@handijit/electron-update/main` `createUpdater({ product, api })` | `@handijitcom/electron/update` `createUpdater({ feedUrl, downloadPageUrl, policy: { url } })`                           |
+| `@handijit/electron-update/main` `createUpdater({ product, api })` | `@handijitcom/electron/update` `createUpdater({ feedUrl, policy: { url } })`                                            |
 | `@handijit/electron-update/preload\|/renderer\|/react\|/ui`        | `@handijitcom/electron/preload`, `/renderer`, `/update-react`, `/update-ui`                                             |
 | `@handijit/electron-update/styles.css`                             | `@handijitcom/electron/styles.css` (needs `@handijitcom/ui` 3 tokens)                                                   |
 | `onCorrupt(backupPath: string)`                                    | `onCorrupt(backupPath: string \| null)`                                                                                 |

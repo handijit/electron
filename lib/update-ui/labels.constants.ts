@@ -42,10 +42,12 @@ type UpdateLabels = {
   willRestart: string;
   /** The gate when the feed has nothing to install yet. */
   notYetAvailable: string;
-  /** The gate in a build that cannot update itself. */
+  /** A build that cannot update itself, with the new version's installer at hand. */
   cannotSelfUpdate: string;
-  /** The button that opens the download page. */
-  downloadManually: string;
+  /** A build that cannot update itself, and no installer is known (2.0). */
+  cannotSelfUpdateContact: string;
+  /** The button that downloads the new version's installer from the feed (2.0). */
+  downloadInstaller: string;
   /** The heading of the gate's error box. */
   errorTitle: string;
   /** The accessible name of the banner. */
@@ -99,10 +101,12 @@ const DEFAULT_UPDATE_LABELS: Readonly<UpdateLabels> = {
   downloadSize: (size) => `İndirme boyutu ${size}.`,
   willRestart: "İndirme bitince program kendiliğinden yeniden başlayacak.",
   notYetAvailable:
-    "Yeni sürüm bu bilgisayara henüz ulaşmadı. Birkaç dakika içinde yeniden denenecek; beklemek istemezseniz yeni sürümü indirip kendiniz kurabilirsiniz.",
+    "Yeni sürüm bu bilgisayara henüz ulaşmadı. Birkaç dakika içinde yeniden denenecek; sorun sürerse Han Dijit'e başvurun.",
   cannotSelfUpdate:
-    "Bu kurulum kendini güncelleyemiyor. Yeni sürümü indirip kurun; verileriniz yerinde kalır.",
-  downloadManually: "Yeni sürümü indir",
+    "Bu kurulum kendini güncelleyemiyor. Kurulum dosyasını indirip çalıştırın ya da Han Dijit'e başvurun; verileriniz yerinde kalır.",
+  cannotSelfUpdateContact:
+    "Bu kurulum kendini güncelleyemiyor. Yeni sürüm için Han Dijit'e başvurun; verileriniz yerinde kalır.",
+  downloadInstaller: "Kurulum dosyasını indir",
   errorTitle: "Güncellenemedi",
   bannerRegion: "Program güncellemesi",
   bannerAvailable: (version) => `Yeni sürüm (${version}) hazır`,

@@ -236,9 +236,9 @@ describe("main-process option types", () => {
       ]: true;
     };
     expectTypeOf<keyof Required>().toEqualTypeOf<
-      "engine" | "feedUrl" | "downloadPageUrl" | "logger"
+      "engine" | "feedUrl" | "logger"
     >();
-    // @ts-expect-error the feed and the download page are required
+    // @ts-expect-error the feed is required
     const partial = (): unknown => createUpdater({ engine: {}, logger: {} });
     expect(typeof partial).toBe("function");
   });

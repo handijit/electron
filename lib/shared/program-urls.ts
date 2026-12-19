@@ -4,8 +4,6 @@
 type ProgramUrls = {
   /** electron-updater's generic feed on the download host. */
   readonly feedUrl: string;
-  /** The program's page on handijit.com: the manual download the update gate offers. */
-  readonly downloadPageUrl: string;
   /** The download host's folder on the server. */
   readonly remoteDir: string;
   /** handijit-api's release endpoint (draft records). */
@@ -14,7 +12,6 @@ type ProgramUrls = {
 
 const programUrls = (slug: string): ProgramUrls => ({
   feedUrl: `https://indir.handijit.com/${slug}/`,
-  downloadPageUrl: `https://www.handijit.com/programlar/${slug}`,
   remoteDir: `/opt/downloads/${slug}`,
   releaseApi: `https://api.handijit.com/api/release/products/${slug}/releases`,
 });

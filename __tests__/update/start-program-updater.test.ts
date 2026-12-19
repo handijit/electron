@@ -32,7 +32,6 @@ describe("startProgramUpdater", () => {
     expect(createUpdater).toHaveBeenCalledWith({
       engine,
       feedUrl: "https://indir.handijit.com/oto-servis/",
-      downloadPageUrl: "https://www.handijit.com/programlar/oto-servis",
       logger: (context as { logger: unknown }).logger,
       policy: {
         url: "https://api.handijit.com/api/public/products/oto-servis/update-policy",

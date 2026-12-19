@@ -80,7 +80,7 @@ const UpdateGate = ({
   titleBar,
   labels,
 }: UpdateGateProps): ReactElement => {
-  const { state, check, install, openDownloadPage } = useUpdate(client);
+  const { state, check, install, openInstaller } = useUpdate(client);
   const text = useMemo(
     () => ({ ...DEFAULT_UPDATE_LABELS, ...labels }),
     [labels]
@@ -110,20 +110,23 @@ const UpdateGate = ({
     (panel.querySelector<HTMLElement>("[data-hdu-primary]") ?? panel).focus();
   }, [panel, status, isInstallPending]);
 
+  // 2.0: the new version's installer straight from the feed, when the feed has named one.
   const manualDownload = (
+    update: { readonly installerUrl: string | null } | null,
     variant: UIVariant,
     isPrimary: boolean
-  ): ReactNode => (
-    <Button
-      variant={variant}
-      size={UISize.MEDIUM}
-      startIcon={isPrimary ? <DownloadIcon /> : undefined}
-      onClick={run(openDownloadPage)}
-      {...(isPrimary ? PRIMARY : {})}
-    >
-      {text.downloadManually}
-    </Button>
-  );
+  ): ReactNode =>
+    update?.installerUrl == null ? null : (
+      <Button
+        variant={variant}
+        size={UISize.MEDIUM}
+        startIcon={isPrimary ? <DownloadIcon /> : undefined}
+        onClick={run(openInstaller)}
+        {...(isPrimary ? PRIMARY : {})}
+      >
+        {text.downloadInstaller}
+      </Button>
+    );
 
   const bodyOf = (current: UpdateState): GateBody => {
     switch (current.status) {
@@ -218,16 +221,18 @@ const UpdateGate = ({
               >
                 {text.retry}
               </Button>
-              {manualDownload(UIVariant.SECONDARY, false)}
+              {manualDownload(current.update, UIVariant.SECONDARY, false)}
             </>
           ),
         };
 
       case "unsupported":
-        return {
-          note: text.cannotSelfUpdate,
-          actions: manualDownload(UIVariant.PRIMARY, true),
-        };
+        return current.update?.installerUrl == null
+          ? { note: text.cannotSelfUpdateContact }
+          : {
+              note: text.cannotSelfUpdate,
+              actions: manualDownload(current.update, UIVariant.PRIMARY, true),
+            };
 
       default:
         // idle, not-available: required, and the feed has nothing to install yet.
@@ -243,7 +248,6 @@ const UpdateGate = ({
               >
                 {text.retry}
               </Button>
-              {manualDownload(UIVariant.SECONDARY, false)}
             </>
           ),
         };

@@ -34,7 +34,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const FEED = "https://downloads.example.com/notes/";
-const PAGE = "https://example.com/notes/download";
+const INSTALLER = `${FEED}notes-x64.exe`;
 const POLICY_URL = "https://api.example.com/notes/update-policy";
 const NEWER = { version: "1.5.0", files: [{ url: "notes-x64.exe", size: 9 }] };
 
@@ -89,7 +89,6 @@ const setup = (
   const updater = createUpdater({
     engine,
     feedUrl: FEED,
-    downloadPageUrl: PAGE,
     logger,
     currentVersion: "1.4.0",
     buildSupport: "supported",
@@ -141,7 +140,6 @@ describe("createUpdater: options", () => {
   test.each([
     [{ feedUrl: "http://downloads.example.com/" }, "feedUrl"],
     [{ feedUrl: "not a url" }, "feedUrl"],
-    [{ downloadPageUrl: "ftp://example.com/" }, "downloadPageUrl"],
     [{ policy: { url: "http://api.example.com/" } }, "policy.url"],
   ])("should refuse a URL that is not https: %j", (options, name) => {
     expect(() => setup(options)).toThrow(
@@ -150,12 +148,7 @@ describe("createUpdater: options", () => {
   });
 
   test("should accept plain http towards this computer", () => {
-    expect(() =>
-      setup({
-        feedUrl: "http://127.0.0.1:8080/",
-        downloadPageUrl: "http://localhost:8080/",
-      })
-    ).not.toThrow();
+    expect(() => setup({ feedUrl: "http://127.0.0.1:8080/" })).not.toThrow();
   });
 
   test("should read the platform, the clock and the jitter from the process by default", async () => {
@@ -309,8 +302,14 @@ describe("createUpdater: start", () => {
       buildSupport: "development",
     });
     await updater.start();
-    await updater.openDownloadPage();
-    expect(electron.shell.openExternal).toHaveBeenCalledWith(PAGE);
+    // A development build knows no update, so it has no installer to open.
+    await updater.openInstaller();
+    expect(electron.shell.openExternal).not.toHaveBeenCalled();
+    const opener = setup({ openExternal: undefined });
+    offering(opener.engine);
+    await opener.updater.check();
+    await opener.updater.openInstaller();
+    expect(electron.shell.openExternal).toHaveBeenCalledWith(INSTALLER);
 
     const asked = setup({ policy: { url: POLICY_URL } });
     await asked.updater.start();
@@ -1108,14 +1107,22 @@ describe("createUpdater: listeners and disposal", () => {
     stop();
   });
 
-  test("should open the download page and never reject", async () => {
-    const { updater, openExternal, log } = setup();
-    await updater.openDownloadPage();
-    expect(openExternal).toHaveBeenCalledWith(PAGE);
+  test("2.0: should open the known update's installer on the feed and never reject", async () => {
+    const { engine, updater, openExternal, log } = setup();
+    await updater.openInstaller();
+    expect(openExternal).not.toHaveBeenCalled();
+    expect(log.warn).toHaveBeenCalledWith("no installer is known to open");
+    offering(engine);
+    expect((await updater.check()).status).toBe("available");
+    expect(updater.getState()).toMatchObject({
+      update: { installerUrl: INSTALLER },
+    });
+    await updater.openInstaller();
+    expect(openExternal).toHaveBeenCalledWith(INSTALLER);
     openExternal.mockRejectedValue(new Error("no browser"));
-    await expect(updater.openDownloadPage()).resolves.toBeUndefined();
+    await expect(updater.openInstaller()).resolves.toBeUndefined();
     expect(log.warn).toHaveBeenCalledWith(
-      "the download page could not be opened",
+      "the installer could not be opened",
       expect.objectContaining({ cause: "no browser" })
     );
   });

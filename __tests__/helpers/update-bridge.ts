@@ -15,7 +15,7 @@ const createUpdateBridge = (answer: () => unknown = () => null) => {
     "update:check": vi.fn(async () => answer()),
     "update:download": vi.fn(async () => answer()),
     "update:install": vi.fn(async () => answer()),
-    "update:open-download-page": vi.fn(async () => undefined),
+    "update:open-installer": vi.fn(async () => undefined),
   };
   const unsubscribe = vi.fn();
   const bridge = {

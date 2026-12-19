@@ -91,7 +91,7 @@ describe("createUpdateClient", () => {
     expect((await client.download())?.revision).toBe(2);
     expect((await client.install())?.revision).toBe(3);
     expect((await client.refresh())?.revision).toBe(4);
-    await client.openDownloadPage();
-    expect(invoke["update:open-download-page"]).toHaveBeenCalledTimes(1);
+    await client.openInstaller();
+    expect(invoke["update:open-installer"]).toHaveBeenCalledTimes(1);
   });
 });

@@ -27,7 +27,7 @@ const fakeUpdater = () => {
     check: vi.fn(async () => STATE),
     download: vi.fn(async () => STATE),
     install: vi.fn(async () => STATE),
-    openDownloadPage: vi.fn(async () => undefined),
+    openInstaller: vi.fn(async () => undefined),
     dispose: vi.fn(),
   } satisfies Updater;
   return { updater, listeners };
@@ -52,11 +52,11 @@ describe("createUpdateHandlers", () => {
     await handlers["update:check"](undefined, {} as never);
     await handlers["update:download"](undefined, {} as never);
     await handlers["update:install"](undefined, {} as never);
-    await handlers["update:open-download-page"](undefined, {} as never);
+    await handlers["update:open-installer"](undefined, {} as never);
     expect(updater.check).toHaveBeenCalledTimes(1);
     expect(updater.download).toHaveBeenCalledTimes(1);
     expect(updater.install).toHaveBeenCalledTimes(1);
-    expect(updater.openDownloadPage).toHaveBeenCalledTimes(1);
+    expect(updater.openInstaller).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -73,7 +73,7 @@ describe("registerUpdateIpc", () => {
       "update:check",
       "update:download",
       "update:install",
-      "update:open-download-page",
+      "update:open-installer",
     ]);
     expect(await handlerOf("update:check")(APP_EVENT)).toEqual(STATE);
     await expect(

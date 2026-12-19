@@ -52,7 +52,6 @@ describe("program addresses", () => {
   test("should derive every address from the slug", () => {
     expect(programUrls("oto-servis")).toEqual({
       feedUrl: "https://indir.handijit.com/oto-servis/",
-      downloadPageUrl: "https://www.handijit.com/programlar/oto-servis",
       remoteDir: "/opt/downloads/oto-servis",
       releaseApi:
         "https://api.handijit.com/api/release/products/oto-servis/releases",

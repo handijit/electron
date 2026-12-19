@@ -19,7 +19,7 @@ const createFakeClient = (initial: UpdateState | null = null) => {
     check: vi.fn(async () => state),
     download: vi.fn(async () => state),
     install: vi.fn(async () => state),
-    openDownloadPage: vi.fn(async () => undefined),
+    openInstaller: vi.fn(async () => undefined),
   } satisfies UpdateClient;
   return {
     client,

@@ -6,6 +6,7 @@ const INFO: UpdateInfo = {
   releaseDate: "2026-11-10T09:00:00.000Z",
   releaseNotes: "Faster start.",
   sizeBytes: 88_000_000,
+  installerUrl: "https://indir.handijit.com/ornek/ornek-1.5.0-win-x64.exe",
 };
 
 /** A complete state; override what a test needs. */

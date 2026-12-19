@@ -9,7 +9,7 @@ import type {
   UpdatePolicyState,
   UpdateState,
 } from "../types";
-import reduceActivity from "./activity-reducer";
+import reduceActivity, { updateOf } from "./activity-reducer";
 import type { ActivityEvent } from "./activity-reducer";
 import detectBuildSupport from "./build-support";
 import createEngineLogger, { sanitizeLine } from "./engine-logger";
@@ -137,10 +137,6 @@ const createUpdater = (options: UpdaterOptions): Updater => {
   const policyOptions = options.policy;
 
   const feedUrl = requireWebUrl(options.feedUrl, "feedUrl");
-  const downloadPageUrl = requireWebUrl(
-    options.downloadPageUrl,
-    "downloadPageUrl"
-  );
   const startDelayMs = durationOr(
     options.startDelayMs,
     0,
@@ -394,7 +390,7 @@ const createUpdater = (options: UpdaterOptions): Updater => {
     settleDownload();
     dispatch({
       type: "update-downloaded",
-      update: toUpdateInfo(raw, platform, arch),
+      update: toUpdateInfo(raw, platform, arch, feedUrl),
     });
     if (activity.status === "downloaded" && intent === "install") {
       beginInstall();
@@ -421,7 +417,7 @@ const createUpdater = (options: UpdaterOptions): Updater => {
   };
 
   const onAvailable = (raw: unknown): void => {
-    const update = toUpdateInfo(raw, platform, arch);
+    const update = toUpdateInfo(raw, platform, arch, feedUrl);
     if (update === null) {
       fail(
         Object.assign(new Error("the feed offers a version that is not one"), {
@@ -798,11 +794,16 @@ const createUpdater = (options: UpdaterOptions): Updater => {
     return state;
   };
 
-  const openDownloadPage = async (): Promise<void> => {
+  const openInstaller = async (): Promise<void> => {
+    const url = updateOf(activity)?.installerUrl ?? null;
+    if (url === null) {
+      log.warn("no installer is known to open");
+      return;
+    }
     try {
-      await openExternal(downloadPageUrl);
+      await openExternal(url);
     } catch (cause) {
-      log.warn("the download page could not be opened", about(cause));
+      log.warn("the installer could not be opened", about(cause));
     }
   };
 
@@ -836,7 +837,7 @@ const createUpdater = (options: UpdaterOptions): Updater => {
     check,
     download,
     install,
-    openDownloadPage,
+    openInstaller,
     dispose,
   };
 };

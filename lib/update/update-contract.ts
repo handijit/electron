@@ -15,6 +15,7 @@ const updateInfoSchema = z.strictObject({
   releaseDate: z.string().nullable(),
   releaseNotes: z.string().nullable(),
   sizeBytes: count.nullable(),
+  installerUrl: z.string().nullable(),
 });
 
 // The fields every status carries.
@@ -38,6 +39,7 @@ const updateStateSchema: z.ZodType<UpdateState, UpdateState> =
     z.strictObject({
       status: z.literal("unsupported"),
       reason: z.enum(UNSUPPORTED_REASONS),
+      update: updateInfoSchema.nullable(),
       ...context,
     }),
     z.strictObject({ status: z.literal("checking"), ...context }),
@@ -86,7 +88,7 @@ const updateContract: UpdateContract = defineContract({
     "update:check": { output: updateStateSchema },
     "update:download": { output: updateStateSchema },
     "update:install": { output: updateStateSchema },
-    "update:open-download-page": {},
+    "update:open-installer": {},
   },
   events: {
     "update:state-changed": updateStateSchema,

@@ -175,12 +175,20 @@ describe("UpdateBanner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
     expect(client.download).toHaveBeenCalledTimes(1);
     expect(client.check).not.toHaveBeenCalled();
+    // 2.0: the version's installer on the feed, beside the retry.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kurulum dosyasını indir" })
+    );
+    expect(client.openInstaller).toHaveBeenCalledTimes(1);
   });
 
   test("should retry a failed check by checking, and close", () => {
     const { client } = renderWith(
       makeState({ status: "error", error: ERROR, update: null })
     );
+    expect(
+      screen.queryByRole("button", { name: "Kurulum dosyasını indir" })
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
     expect(client.check).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
@@ -245,18 +253,33 @@ describe("UpdateBanner", () => {
     expect(banner()?.textContent).toContain("İnternet yok.");
   });
 
-  test("should say why a build cannot update itself when asked", async () => {
+  test("2.0: should say why a build cannot update itself, with the installer when one is known", async () => {
     const fake = createFakeClient(
-      makeState({ status: "unsupported", reason: "unsigned" })
+      makeState({ status: "unsupported", reason: "unsigned", update: INFO })
     );
     await act(async () => {
       render(<UpdateBanner client={fake.client} checkRequest={1} />);
     });
     expect(banner()?.textContent).toContain(
-      "Bu kurulum kendini güncelleyemiyor"
+      "Bu kurulum kendini güncelleyemiyor. Kurulum dosyasını indirip çalıştırın"
     );
-    fireEvent.click(screen.getByRole("button", { name: "Yeni sürümü indir" }));
-    expect(fake.client.openDownloadPage).toHaveBeenCalledTimes(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kurulum dosyasını indir" })
+    );
+    expect(fake.client.openInstaller).toHaveBeenCalledTimes(1);
+    cleanup();
+    const bare = createFakeClient(
+      makeState({ status: "unsupported", reason: "platform", update: null })
+    );
+    await act(async () => {
+      render(<UpdateBanner client={bare.client} checkRequest={1} />);
+    });
+    expect(banner()?.textContent).toContain(
+      "Yeni sürüm için Han Dijit'e başvurun"
+    );
+    expect(
+      screen.queryByRole("button", { name: "Kurulum dosyasını indir" })
+    ).toBeNull();
   });
 
   test("should stay quiet when the check cannot even be asked", async () => {

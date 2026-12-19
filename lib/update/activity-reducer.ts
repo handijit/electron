@@ -48,7 +48,11 @@ const reduceActivity = (
 
   switch (event.type) {
     case "unsupported":
-      return { status: "unsupported", reason: event.reason };
+      return {
+        status: "unsupported",
+        reason: event.reason,
+        update: updateOf(activity),
+      };
 
     case "check-started":
       return holdsDownload(activity) || activity.status === "checking"

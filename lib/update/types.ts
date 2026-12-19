@@ -103,8 +103,6 @@ type UpdaterOptions = {
   engine: UpdaterEngine;
   /** The folder that holds the feed (`latest.yml`, `latest-mac.yml`): an https URL. */
   feedUrl: string;
-  /** What "download it yourself" opens: an https page with the installers. */
-  downloadPageUrl: string;
   /** The logger of the main entry; the updater writes under the `updater` scope. */
   logger: Pick<Logger, "child">;
   /** The minimum-version policy. Leave it out and the verdict is always `ok`. */
@@ -141,7 +139,7 @@ type UpdaterOptions = {
   errorMessages?: Partial<Record<UpdateErrorCode, string>>;
   /** Overrides the detection of whether this build can update itself. */
   buildSupport?: "supported" | UnsupportedReason;
-  /** Opens the download page. Default: `shell.openExternal`. */
+  /** Opens the installer's URL in the browser. Default: `shell.openExternal`. */
   openExternal?: (url: string) => Promise<void>;
   /** For tests: stands in for `process.platform`. */
   platform?: string;
@@ -174,8 +172,12 @@ type Updater = {
    * and restarts on its own when the download is done; otherwise it never restarts unasked.
    */
   readonly install: () => Promise<UpdateState>;
-  /** Opens the page the new version can be downloaded from by hand. Never rejects. */
-  readonly openDownloadPage: () => Promise<void>;
+  /**
+   * Opens the known update's installer on the feed (`UpdateInfo.installerUrl`) in the browser,
+   * which downloads it: the manual way when the update cannot install itself. Does nothing
+   * without one. Never rejects.
+   */
+  readonly openInstaller: () => Promise<void>;
   /** Stops the timers and detaches from the engine. The updater stays readable and inert. */
   readonly dispose: () => void;
 };

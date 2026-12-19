@@ -29,7 +29,7 @@ describe("updateContract", () => {
   test("should accept every complete state", () => {
     for (const state of [
       makeState(),
-      makeState({ status: "unsupported", reason: "development" }),
+      makeState({ status: "unsupported", reason: "development", update: null }),
       makeState({
         status: "downloading",
         update: INFO,

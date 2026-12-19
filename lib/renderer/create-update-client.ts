@@ -19,8 +19,8 @@ type UpdateClient = {
   readonly download: () => Promise<UpdateState | null>;
   /** Restarts into the downloaded update (while an update is required: downloads first). */
   readonly install: () => Promise<UpdateState | null>;
-  /** Opens the page the new version can be downloaded from by hand. */
-  readonly openDownloadPage: () => Promise<void>;
+  /** Opens the new version's installer on the feed (`UpdateInfo.installerUrl`), for a manual install. */
+  readonly openInstaller: () => Promise<void>;
 };
 
 /**
@@ -83,7 +83,7 @@ const createUpdateClient = (): UpdateClient => {
     check: async () => accept(await ipc.invoke("update:check")),
     download: async () => accept(await ipc.invoke("update:download")),
     install: async () => accept(await ipc.invoke("update:install")),
-    openDownloadPage: () => ipc.invoke("update:open-download-page"),
+    openInstaller: () => ipc.invoke("update:open-installer"),
   };
 };
 

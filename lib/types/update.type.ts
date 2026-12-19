@@ -47,6 +47,12 @@ type UpdateInfo = {
   readonly releaseNotes: string | null;
   /** The size of the full download in bytes, when the feed says so. */
   readonly sizeBytes: number | null;
+  /**
+   * 2.0: the installer of this version for this computer, on the feed (`<feedUrl>/<file>`: the
+   * Windows `.exe`, the macOS `.dmg`, else its `.zip`); what "Kurulum dosyasını indir" opens when
+   * the update cannot install itself. Null when the feed names none.
+   */
+  readonly installerUrl: string | null;
 };
 
 /** How far a download is. */
@@ -84,7 +90,12 @@ type UpdatePolicyState = {
 /** The part of the state that depends on the status. */
 type UpdateActivity =
   | { readonly status: "idle" }
-  | { readonly status: "unsupported"; readonly reason: UnsupportedReason }
+  | {
+      readonly status: "unsupported";
+      readonly reason: UnsupportedReason;
+      /** 2.0: the update known when the build turned out unable to install it (its installer). */
+      readonly update: UpdateInfo | null;
+    }
   | { readonly status: "checking" }
   | { readonly status: "not-available" }
   | { readonly status: "available"; readonly update: UpdateInfo }
@@ -131,7 +142,7 @@ type UpdateContract = {
     readonly "update:check": { readonly output: UpdateStateSchema };
     readonly "update:download": { readonly output: UpdateStateSchema };
     readonly "update:install": { readonly output: UpdateStateSchema };
-    readonly "update:open-download-page": Readonly<Record<never, never>>;
+    readonly "update:open-installer": Readonly<Record<never, never>>;
   };
   readonly events: {
     readonly "update:state-changed": UpdateStateSchema;
