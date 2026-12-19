@@ -2,6 +2,7 @@ import { checkDeps } from "./check-deps";
 import { checkFuses } from "./check-fuses";
 import { installTest } from "./install-test";
 import { release } from "./release";
+import { releaseAll } from "./release-all";
 import { smoke } from "./smoke";
 import { ensureSshKeepalive } from "./ssh-keepalive";
 import { CommandError } from "./system";
@@ -11,6 +12,12 @@ import { verifyOnce } from "./verify-stamp";
 const USAGE = `usage: handijit-desktop <command>
   release [--dry-run] [--verify]  the local release on the owner's Mac (--verify: run the
                                   program's verify even if this content already passed it)
+  release-all --engine <name@version> --programs <dir,dir…> --note <text> [--note …]
+              [--minor] [--dry-run]
+                                  every program of an engine: the engine bound exactly, the
+                                  version raised and dated, committed, verified, pushed and
+                                  released as drafts; publishing stays in the panel (--dry-run:
+                                  each program's dry run, then the tree put back)
   verify [--force]                npm run verify once per content: a pass on a clean tree is
                                   stamped in this computer's cache and the same content is not
                                   verified again (--force runs it anyway); an ssh origin gets
@@ -44,6 +51,22 @@ const runCli = async (
         await release(system, {
           dryRun: args.includes("--dry-run"),
           forceVerify: args.includes("--verify"),
+        });
+        return 0;
+      case "release-all":
+        releaseAll(system, {
+          engine: valueOf(args, "--engine") ?? "",
+          programs: (valueOf(args, "--programs") ?? "")
+            .split(",")
+            .map((each) => each.trim())
+            .filter((each) => each !== ""),
+          notes: args.flatMap((arg, index) =>
+            arg === "--note" && args[index + 1] !== undefined
+              ? [args[index + 1] as string]
+              : []
+          ),
+          minor: args.includes("--minor"),
+          dryRun: args.includes("--dry-run"),
         });
         return 0;
       case "verify":

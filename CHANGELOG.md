@@ -7,6 +7,20 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
+
+### Added
+
+- `handijit-desktop release-all --engine <name@version> --programs <dir,dir…> --note <text>
+[--note …] [--minor] [--dry-run]`: every program of an engine in one command. Each repository
+  on master, clean and pulled; the engine bound to its version exactly; the program's version
+  raised (a patch, or a minor) and its CHANGELOG dated with the notes; committed, verified once
+  (the stamp the pre-push hook finds), pushed with SSH keepalives; then `release --dry-run` and
+  `release` (the files uploaded and the drafts registered). Publishing stays a panel action, which
+  also refreshes the program page's cache. A dry run binds, raises and dates in the working tree,
+  runs each program's dry run and puts the tree and its packages back. It stops at the first
+  program that fails.
+
 ## [2.0.0] - 2026-12-19
 
 The license-key model (D43): a Han Dijit program has no customer sign-in, no payment and no
