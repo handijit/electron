@@ -16,9 +16,9 @@ const USAGE = `usage: handijit-desktop <command>
                                   verified again (--force runs it anyway); an ssh origin gets
                                   keepalives so the push survives a long verify (the pre-push
                                   hook's command)
-  smoke [--app <executable>] [--signed-out]
+  smoke [--app <executable>] [--activation]
                                   the first screen over CDP (built out/ or a packaged program;
-                                  --signed-out: a production build's sign-in screen)
+                                  --activation: a production build's license activation screen)
   install-test <installer A> <B>  Windows: install, smoke, update over it, smoke again
   check-fuses <app or exe>…       the packaged fuses against ELECTRON_APP section 12
   check-deps                      every package the built main side loads is packaged`;
@@ -57,7 +57,7 @@ const runCli = async (
         const app = valueOf(args, "--app");
         await smoke(system, {
           ...(app === undefined ? {} : { app }),
-          ...(args.includes("--signed-out") ? { signedOut: true } : {}),
+          ...(args.includes("--activation") ? { activation: true } : {}),
         });
         return 0;
       }

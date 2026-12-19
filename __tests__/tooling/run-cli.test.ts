@@ -60,12 +60,12 @@ describe("runCli", () => {
     expect(calls.smoke).toHaveBeenLastCalledWith(system, {});
     expect(await runCli(system, ["smoke", "--app", "/A"])).toBe(0);
     expect(calls.smoke).toHaveBeenLastCalledWith(system, { app: "/A" });
-    expect(await runCli(system, ["smoke", "--app", "/A", "--signed-out"])).toBe(
+    expect(await runCli(system, ["smoke", "--app", "/A", "--activation"])).toBe(
       0
     );
     expect(calls.smoke).toHaveBeenLastCalledWith(system, {
       app: "/A",
-      signedOut: true,
+      activation: true,
     });
     expect(await runCli(system, ["install-test", "a", "b"])).toBe(0);
     expect(calls.smoke).toHaveBeenLastCalledWith(system, {

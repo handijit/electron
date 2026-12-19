@@ -13,10 +13,10 @@ type SmokeSettings = {
   /** Buttons pressed when they show up on the way (a first-run step to skip). */
   readonly dismiss: readonly string[];
   /**
-   * Texts of a production build's first screen on a fresh computer, where nobody is signed in
-   * (the release's packaged smoke test, `smoke --signed-out`): all of them must appear.
+   * Texts of a production build's first screen on a fresh computer, the license's activation
+   * (the release's packaged smoke test, `smoke --activation`): all of them must appear.
    */
-  readonly signedOut: readonly string[];
+  readonly activation: readonly string[];
 };
 
 /** A program of Han Dijit as the build, the release and the tests read it. */
@@ -73,7 +73,7 @@ const readProgram = (pkg: ProgramPackage): Program => {
       ? (program.smoke as {
           expect?: unknown;
           dismiss?: unknown;
-          signedOut?: unknown;
+          activation?: unknown;
         })
       : {};
   return {
@@ -84,7 +84,7 @@ const readProgram = (pkg: ProgramPackage): Program => {
     smoke: {
       expect: strings(smoke.expect, "expect"),
       dismiss: strings(smoke.dismiss, "dismiss"),
-      signedOut: strings(smoke.signedOut, "signedOut"),
+      activation: strings(smoke.activation, "activation"),
     },
   };
 };

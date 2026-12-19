@@ -20,10 +20,10 @@ type SmokeOptions = {
    */
   readonly isolate?: boolean;
   /**
-   * A production build: nobody is signed in on the fresh data folder, so the first screen is
-   * the sign-in and the test waits for `handijitProgram.smoke.signedOut` instead of `expect`.
+   * A production build: no license is activated on the fresh data folder, so the first screen is
+   * the activation and the test waits for `handijitProgram.smoke.activation` instead of `expect`.
    */
-  readonly signedOut?: boolean;
+  readonly activation?: boolean;
 };
 
 type PageTarget = {
@@ -121,11 +121,13 @@ const smoke = async (system: System, options: SmokeOptions): Promise<void> => {
     JSON.parse(system.readText(join(system.cwd, "package.json"))) as never
   );
   const expected =
-    options.signedOut === true ? program.smoke.signedOut : program.smoke.expect;
+    options.activation === true
+      ? program.smoke.activation
+      : program.smoke.expect;
   if (expected.length === 0)
     fail(
-      options.signedOut === true
-        ? "package.json handijitProgram.smoke.signedOut names no text of a production build's first screen (nobody signed in)"
+      options.activation === true
+        ? "package.json handijitProgram.smoke.activation names no text of a production build's first screen (the license's activation)"
         : "package.json handijitProgram.smoke.expect names no text of the first screen"
     );
   const port = 9300 + Math.floor(Math.random() * 500);

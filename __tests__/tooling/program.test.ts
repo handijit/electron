@@ -11,7 +11,7 @@ describe("readProgram", () => {
       productName: "Han Dijit Ornek",
       version: "1.0.0",
       appId: "com.handijit.ornek-program",
-      smoke: { expect: ["Bugün"], dismiss: ["Şimdilik geç"], signedOut: [] },
+      smoke: { expect: ["Bugün"], dismiss: ["Şimdilik geç"], activation: [] },
     });
   });
 
@@ -20,14 +20,14 @@ describe("readProgram", () => {
     expect(readProgram(bare).smoke).toEqual({
       expect: [],
       dismiss: [],
-      signedOut: [],
+      activation: [],
     });
     expect(
       readProgram({ ...bare, handijitProgram: { smoke: null } }).smoke
     ).toEqual({
       expect: [],
       dismiss: [],
-      signedOut: [],
+      activation: [],
     });
     expect(
       readProgram({ ...bare, handijitProgram: null }).smoke.expect

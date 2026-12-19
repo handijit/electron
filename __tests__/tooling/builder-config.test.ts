@@ -26,10 +26,6 @@ describe("createBuilderConfig", () => {
         verifyUpdateCodeSignature: false,
       },
       nsis: { perMachine: false, deleteAppDataOnUninstall: false },
-      // 1.12 (S3): the program's own scheme for handijit.com's way back.
-      protocols: [
-        { name: "Han Dijit Ornek", schemes: ["handijit-ornek-program"] },
-      ],
       publish: {
         provider: "generic",
         url: "https://indir.handijit.com/ornek-program/",

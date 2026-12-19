@@ -1,16 +1,17 @@
 /**
  * Where a build talks to (ELECTRON_APP section 13): read at build time, checked, and given to
  * main only (electron-vite's `define`). `local`, the default of every build but a release, runs
- * offline on a local trial licence and honours the test hooks; `production` talks to handijit
+ * offline on a local test licence and honours the test hooks; `production` talks to handijit
  * over https and has no test hook.
  */
 type BuildTarget = {
   readonly name: "local" | "production";
   /** handijit-api's base, `/api` included. */
   readonly apiBaseUrl: string;
-  /** handijit-web's origin: the desktop sign-in page. */
-  readonly webUrl: string;
-  /** `test`: the offline trial licence (local only); `handijit`: the subscription over handijit-api. */
+  /**
+   * `test`: a local licence (`@handijitcom/license`'s `createLocalLicense`, never trusted in a
+   * production build); `handijit`: the license key activated and checked over handijit-api.
+   */
   readonly license: "test" | "handijit";
   /** The test hooks (the data folder switch) are compiled in. */
   readonly testHooks: boolean;
@@ -22,7 +23,6 @@ const BUILD_TARGET_VARIABLE = "HANDIJIT_TARGET";
 const LOCAL: BuildTarget = Object.freeze({
   name: "local",
   apiBaseUrl: "http://localhost:8080/api",
-  webUrl: "http://localhost:3000",
   license: "test",
   testHooks: true,
 });
@@ -30,7 +30,6 @@ const LOCAL: BuildTarget = Object.freeze({
 const PRODUCTION: BuildTarget = Object.freeze({
   name: "production",
   apiBaseUrl: "https://api.handijit.com/api",
-  webUrl: "https://www.handijit.com",
   license: "handijit",
   testHooks: false,
 });

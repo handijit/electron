@@ -16,7 +16,6 @@ const STYLE = [
   ".mark.bad{background:var(--bad-bg);color:var(--bad-fg)}",
   "h1{margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:650}",
   "p{margin:0;color:var(--text-2)}",
-  ".back{display:inline-block;margin-top:24px;padding:10px 20px;border-radius:10px;background:var(--ok-fg);color:var(--surface);font-weight:600;text-decoration:none}",
 ].join("");
 
 const ICON_ATTRIBUTES =
@@ -54,37 +53,20 @@ const DEFAULT_RETURN_PAGE_LABELS: ReturnPageLabels = {
     heading: "Bu bağlantı geçersiz",
     text: "Giriş yapmak için programa dönüp yeniden deneyin.",
   },
-  returnLink: "Programa dön",
 };
-
-/** 1.12: only the program's own scheme is followed (`handijit-<slug>:`), never http or a script. */
-const PROGRAM_LINK = /^handijit-[a-z0-9-]+:\/\/[a-z0-9/_-]*$/;
-
-/** A deep link the page may send the browser to; anything else is dropped. */
-const safeReturnUrl = (url: string | undefined): string | null =>
-  url !== undefined && PROGRAM_LINK.test(url) ? url : null;
 
 const renderPage = (
   lang: string,
   { title, heading, text }: ReturnPageText,
-  isError: boolean,
-  back: { url: string; label: string } | null = null
+  isError: boolean
 ): string =>
   [
     `<!doctype html><html lang="${escapeHtml(lang)}"><head><meta charset="utf-8">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="robots" content="noindex">',
-    // 1.12 (S3): no script runs here, so the move to the program is a refresh; the link stays.
-    back === null
-      ? ""
-      : `<meta http-equiv="refresh" content="0;url=${escapeHtml(back.url)}">`,
     `<title>${escapeHtml(title)}</title><style>${STYLE}</style></head>`,
     `<body><main><div class="mark${isError ? " bad" : ""}">${isError ? CROSS_ICON : CHECK_ICON}</div>`,
-    `<h1>${escapeHtml(heading)}</h1><p>${escapeHtml(text)}</p>`,
-    back === null
-      ? ""
-      : `<a class="back" href="${escapeHtml(back.url)}">${escapeHtml(back.label)}</a>`,
-    "</main></body></html>",
+    `<h1>${escapeHtml(heading)}</h1><p>${escapeHtml(text)}</p></main></body></html>`,
   ].join("");
 
 /** The three pages of the listener, with the program's texts merged over the defaults. */
@@ -95,21 +77,14 @@ type ReturnPages = {
 };
 
 const renderReturnPages = (
-  labels: Partial<ReturnPageLabels> = {},
-  returnUrl?: string
+  labels: Partial<ReturnPageLabels> = {}
 ): ReturnPages => {
-  const { lang, done, denied, invalid, returnLink } = {
+  const { lang, done, denied, invalid } = {
     ...DEFAULT_RETURN_PAGE_LABELS,
     ...labels,
   };
-  const url = safeReturnUrl(returnUrl);
   return {
-    done: renderPage(
-      lang,
-      done,
-      false,
-      url === null ? null : { url, label: returnLink }
-    ),
+    done: renderPage(lang, done, false),
     denied: renderPage(lang, denied, true),
     invalid: renderPage(lang, invalid, true),
   };

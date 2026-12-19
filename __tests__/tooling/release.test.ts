@@ -125,7 +125,7 @@ describe("release", () => {
       "npm run verify",
       "npx electron-vite build",
       "npx handijit-desktop check-deps",
-      "npx handijit-desktop smoke --app /p/dist/mac-arm64/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek --signed-out",
+      "npx handijit-desktop smoke --app /p/dist/mac-arm64/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek --activation",
     ].map((line) => done.indexOf(line));
     expect(order.every((index) => index !== -1)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
@@ -177,7 +177,7 @@ describe("release", () => {
     for (const line of [
       "npx electron-vite build",
       "npx handijit-desktop check-deps",
-      "npx handijit-desktop smoke --app /p/dist/mac-arm64/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek --signed-out",
+      "npx handijit-desktop smoke --app /p/dist/mac-arm64/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek --activation",
     ])
       expect(done).toContain(line);
     expect(
@@ -195,7 +195,7 @@ describe("release", () => {
     const { system, runs } = setup({ arch: "x64" });
     await release(system, { dryRun: true });
     expect(commands(runs)).toContain(
-      "npx handijit-desktop smoke --app /p/dist/mac/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek --signed-out"
+      "npx handijit-desktop smoke --app /p/dist/mac/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek --activation"
     );
   });
 

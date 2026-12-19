@@ -19,11 +19,7 @@ export {
 export type { Program, ProgramPackage, SmokeSettings } from "./tooling/program";
 export { readProgram } from "./tooling/program";
 export type { ProgramUrls } from "./shared/program-urls";
-export {
-  programScheme,
-  programUrls,
-  updatePolicyUrl,
-} from "./shared/program-urls";
+export { programUrls, updatePolicyUrl } from "./shared/program-urls";
 export type {
   ChangelogEntry,
   ChannelFile,

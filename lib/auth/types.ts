@@ -78,8 +78,6 @@ type ReturnPageLabels = {
   readonly denied: ReturnPageText;
   /** For a callback without the right `state` or code. */
   readonly invalid: ReturnPageText;
-  /** 1.12: the fallback link of the "done" page when `returnUrl` is given: "Programa dön". */
-  readonly returnLink: string;
 };
 
 /** The part of the `AppContext` of `startApp` that `attach` uses. */
@@ -159,12 +157,6 @@ type AuthOptions = {
   readonly port?: number;
   /** Replaces any of the texts of the pages the browser shows after the consent page. */
   readonly returnPage?: Partial<ReturnPageLabels>;
-  /**
-   * 1.12 (S3): the program's deep link (`handijit-<slug>://signed-in`). Given, the "done" page sends
-   * the browser there at once (the operating system brings the program to the front) and keeps a
-   * "Programa dön" link to it as the fallback. Only a `handijit-…:` URL is used.
-   */
-  readonly returnUrl?: string;
   /** Where problems are reported. Never receives a token, a code or a `state`. Default: silent. */
   readonly logger?: AuthLogger;
 };

@@ -7,6 +7,28 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-19
+
+The license-key model (D43): a Han Dijit program has no customer sign-in, no payment and no
+add-on purchase in the browser, so nothing on handijit.com sends the browser back to it. The
+browser sign-in itself (`/auth`, `/auth-react`) stays: client programs (Beta Otomotiv) use it.
+
+### Removed
+
+- **`programScheme(slug)`** (`/build`) and the `protocols` entry `createBuilderConfig` wrote: a
+  program registers no `handijit-<slug>://` scheme. `startApp`'s generic `deepLink` stays.
+- **`AuthOptions.returnUrl`** and **`ReturnPageLabels.returnLink`**: the sign-in's "done" page no
+  longer moves to a program's deep link.
+- **`BuildTarget.webUrl`**: a program builds no sign-in page address; `license: "test" | "handijit"`
+  stays and selects `@handijitcom/license`'s local or production license.
+
+### Changed
+
+- **The release's packaged smoke test waits for the license's activation screen**:
+  `handijitProgram.smoke.signedOut` is `handijitProgram.smoke.activation` and
+  `handijit-desktop smoke --signed-out` is `--activation`. A program names the activation screen's
+  texts (its `LicenseGate`) under `smoke.activation`.
+
 ## [1.14.1] - 2026-12-19
 
 ### Fixed

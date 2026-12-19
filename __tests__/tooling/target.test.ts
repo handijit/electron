@@ -18,7 +18,6 @@ describe("resolveBuildTarget", () => {
     expect(target).toEqual({
       name: "production",
       apiBaseUrl: "https://api.handijit.com/api",
-      webUrl: "https://www.handijit.com",
       license: "handijit",
       testHooks: false,
     });

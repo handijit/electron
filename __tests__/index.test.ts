@@ -148,7 +148,6 @@ const EXPECTED_BUILD = [
   "parseChangelog",
   "parseChannelFile",
   "planUpload",
-  "programScheme",
   "programUrls",
   "readProgram",
   "releaseFiles",

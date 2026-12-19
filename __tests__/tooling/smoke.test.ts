@@ -111,16 +111,16 @@ describe("smoke", () => {
     const pkg = {
       ...PACKAGE,
       handijitProgram: {
-        smoke: { expect: ["Bugün"], signedOut: ["Giriş yapın"] },
+        smoke: { expect: ["Bugün"], activation: ["Lisansı etkinleştirin"] },
       },
     };
     const { system, launched, logs } = setup(
-      [{ ...drawn, text: "Giriş yapın" }],
+      [{ ...drawn, text: "Lisansı etkinleştirin" }],
       pkg
     );
     await smoke(system, {
       app: "/p/dist/mac-arm64/A.app/Contents/MacOS/A",
-      signedOut: true,
+      activation: true,
     });
     expect(launched[0]?.args).toEqual(
       expect.arrayContaining([
@@ -131,10 +131,10 @@ describe("smoke", () => {
     expect(logs[0]).toMatch(/drew its first screen/);
   });
 
-  test("should refuse a signed-out smoke test without its texts", async () => {
+  test("should refuse an activation smoke test without its texts", async () => {
     const { system, launched } = setup([drawn]);
-    await expect(smoke(system, { signedOut: true })).rejects.toThrow(
-      /smoke\.signedOut names no text/
+    await expect(smoke(system, { activation: true })).rejects.toThrow(
+      /smoke\.activation names no text/
     );
     expect(launched).toEqual([]);
   });
