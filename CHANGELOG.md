@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-20
+
+### Fixed
+
+- `release-all` stops at a program with an unpushed `release:` commit (a run that stopped after
+  that program's commit, at its verify or later) instead of raising its version a second time; the
+  message says how to finish that release in the program (`handijit-desktop verify`, `git push`,
+  `release --dry-run`, `release`). Other unpushed commits still go out with the release.
+
 ## [2.1.0] - 2026-12-20
 
 ### Added

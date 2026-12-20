@@ -93,6 +93,7 @@ describe("release-all: every program of an engine in one command", () => {
       "git rev-parse --abbrev-ref HEAD",
       "git status --porcelain",
       "git pull --rebase --quiet",
+      "git log --format=%s origin/master..HEAD",
       `npm install ${ENGINE} --save-exact --no-audit --no-fund`,
       "git add package.json package-lock.json CHANGELOG.md",
       `git commit --quiet -m release: 1.1.0 on ${ENGINE}`,
@@ -122,7 +123,7 @@ describe("release-all: every program of an engine in one command", () => {
       minor: false,
       dryRun: true,
     });
-    expect(fake.runs.map(line).slice(3)).toEqual([
+    expect(fake.runs.map(line).slice(4)).toEqual([
       `npm install ${ENGINE} --save-exact --no-audit --no-fund`,
       "npx handijit-desktop release --dry-run",
       "git checkout -- package.json package-lock.json CHANGELOG.md",
@@ -154,6 +155,29 @@ describe("release-all: every program of an engine in one command", () => {
         : undefined
     );
     expect(() => releaseAll(dirty.system, base)).toThrow("uncommitted changes");
+    // A run that stopped after the release commit: finished in the program, not raised again.
+    const stopped = setup((call) =>
+      call.args.includes("--format=%s")
+        ? {
+            stdout:
+              "test: read the intake as optional\nrelease: 1.0.1 on @handijitcom/engine@13.4.1\n",
+          }
+        : undefined
+    );
+    expect(() => releaseAll(stopped.system, base)).toThrow(
+      "teknik-servis has an unpushed release commit (release: 1.0.1 on @handijitcom/engine@13.4.1): finish it there"
+    );
+    expect(stopped.runs.some((call) => call.args.includes("install"))).toBe(
+      false
+    );
+    // Unpushed work of another kind goes out with the release.
+    const ahead = setup((call) =>
+      call.args.includes("--format=%s")
+        ? { stdout: "chore: doc-template ^1.4.0\n" }
+        : undefined
+    );
+    releaseAll(ahead.system, base);
+    expect(ahead.runs.some((call) => call.args.includes("push"))).toBe(true);
     const refused = setup((call) =>
       call.command === "sh" && (call.args[1] as string).includes("verify")
         ? { status: 1, stderr: "lint failed" }

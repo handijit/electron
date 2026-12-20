@@ -110,6 +110,17 @@ const releaseAll = (system: System, options: ReleaseAllOptions): void => {
         `${program} has uncommitted changes: release from a committed state`
       );
     git(["pull", "--rebase", "--quiet"]);
+    // A run that stopped after a program's release commit is finished in that program: a new run
+    // would raise its version a second time.
+    const stopped = git(["log", "--format=%s", "origin/master..HEAD"])
+      .stdout.split("\n")
+      .find((subject) => subject.startsWith("release: "));
+    if (stopped !== undefined)
+      fail(
+        `${program} has an unpushed release commit (${stopped}): finish it there with ` +
+          "handijit-desktop verify, git push, handijit-desktop release --dry-run and " +
+          "handijit-desktop release; a new run would raise its version again"
+      );
 
     step(`engine ${engine.name}@${engine.version}`);
     inDir("npm", [
