@@ -1,3 +1,4 @@
+import { publishChannel, rollbackChannel } from "./channel";
 import { checkDeps } from "./check-deps";
 import { checkFuses } from "./check-fuses";
 import { installTest } from "./install-test";
@@ -5,13 +6,16 @@ import { release } from "./release";
 import { releaseAll } from "./release-all";
 import { smoke } from "./smoke";
 import { ensureSshKeepalive } from "./ssh-keepalive";
-import { CommandError } from "./system";
+import { CommandError, fail } from "./system";
 import type { System } from "./system";
 import { verifyOnce } from "./verify-stamp";
 
 const USAGE = `usage: handijit-desktop <command>
   release [--dry-run] [--verify]  the local release on the owner's Mac (--verify: run the
                                   program's verify even if this content already passed it)
+  publish-channel [--version <v>] lets the installed programs see a version, once the panel
+                                  publishes it on every platform (a draft is refused)
+  rollback-channel --to <v>       the channel files written anew from an earlier version's files
   release-all --engine <name@version> --programs <dir,dir…> --note <text> [--note …]
               [--minor] [--dry-run]
                                   every program of an engine: the engine bound exactly, the
@@ -51,6 +55,18 @@ const runCli = async (
         await release(system, {
           dryRun: args.includes("--dry-run"),
           forceVerify: args.includes("--verify"),
+        });
+        return 0;
+      case "publish-channel": {
+        const version = valueOf(args, "--version");
+        await publishChannel(system, version === undefined ? {} : { version });
+        return 0;
+      }
+      case "rollback-channel":
+        rollbackChannel(system, {
+          to:
+            valueOf(args, "--to") ??
+            fail("--to names the version to go back to"),
         });
         return 0;
       case "release-all":

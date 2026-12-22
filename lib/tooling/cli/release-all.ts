@@ -78,7 +78,8 @@ const localDay = (now: number): string => {
  *      indir.handijit.com and a draft release at Han Dijit (`X-Release-Token`).
  *
  * Publishing stays a panel action (Programlar → the program → Yayınla), which also refreshes the
- * program page's cache; the command says which drafts wait. `dryRun` binds, raises and dates in
+ * program page's cache; the command says which drafts wait. Each program's
+ * `handijit-desktop publish-channel` then lets the installed programs see it. `dryRun` binds, raises and dates in
  * the working tree, runs each program's dry run, and puts the tree and its packages back
  * (`git checkout`, `npm ci`): nothing is committed, pushed or uploaded.
  */
@@ -192,7 +193,8 @@ const releaseAll = (system: System, options: ReleaseAllOptions): void => {
   system.log(
     options.dryRun
       ? "\nDry run done: nothing was committed, pushed or uploaded."
-      : `\nDrafts waiting in the panel (Programlar → the program → Yayınla): ${drafts.join(", ")}`
+      : `\nDrafts waiting in the panel (Programlar → the program → Yayınla): ${drafts.join(", ")}` +
+          "\nThen in each program: handijit-desktop publish-channel (no installed program sees it before)"
   );
 };
 

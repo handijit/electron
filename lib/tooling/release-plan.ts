@@ -28,6 +28,40 @@ type Checksums = Readonly<
   Record<string, { readonly sha512: string; readonly size: number }>
 >;
 
+/** The channel a version goes out on; none for a text that is no release version. */
+const channelOf = (version: string): ReleaseChannel | null => {
+  const match = VERSION.exec(version);
+  if (match === null) return null;
+  return match[4] === undefined ? "stable" : "beta";
+};
+
+/**
+ * Orders two release versions (below 0: the first is earlier; a beta comes before its release).
+ * Written here: `api-client`, whose comparison the updater uses, is an optional peer the command
+ * runs without.
+ */
+const compareReleases = (first: string, second: string): number => {
+  const parts = (version: string): number[] => {
+    const [, major, minor, patch, beta] = VERSION.exec(
+      version
+    ) as RegExpExecArray;
+    return [major, minor, patch, beta ?? Infinity].map(Number);
+  };
+  const other = parts(second);
+  return (
+    parts(first)
+      .map((part, index) => Math.sign(part - (other[index] as number)))
+      .find((sign) => sign > 0 || sign < 0) ?? 0
+  );
+};
+
+/** The platforms a release has a record for. */
+const RELEASE_PLATFORMS = [
+  { os: "macos", arch: "arm64" },
+  { os: "macos", arch: "x64" },
+  { os: "windows", arch: "x64" },
+] as const;
+
 /** The entries of a CHANGELOG, newest first; an entry not yet released has no date. */
 const parseChangelog = (text: string): ChangelogEntry[] => {
   const entries: { version: string; date: string | null; body: string }[] = [];
@@ -182,6 +216,31 @@ const parseChannelFile = (text: string): ChannelFile => {
   return { version, files };
 };
 
+/** An electron-builder channel file's text, as the updater reads it. */
+const channelFileText = (
+  { version, files }: ChannelFile,
+  releaseDate: string
+): string => {
+  const [first] = files as readonly [ChannelFileEntry];
+  return [
+    `version: ${version}`,
+    "files:",
+    ...files.flatMap(({ url, sha512, size }) => [
+      `  - url: ${url}`,
+      `    sha512: ${sha512}`,
+      `    size: ${String(size)}`,
+    ]),
+    `path: ${first.url}`,
+    `sha512: ${first.sha512}`,
+    `releaseDate: '${releaseDate}'`,
+    "",
+  ].join("\n");
+};
+
+/** Where a version's channel file waits in the program's folder until it is published. */
+const stagedChannelFile = (version: string, file: string): string =>
+  `.channel/${version}/${file}`;
+
 type UploadStep =
   | {
       readonly kind: "upload";
@@ -200,16 +259,19 @@ const withSlash = (url: string): string =>
 
 /**
  * The upload in the only safe order: every artifact to a temporary name and renamed in place,
- * each checked from outside, then the channel files last, the same way. A file already on the
- * host stops the release: a published file is never overwritten.
+ * each checked from outside, then the channel files to where they wait for `publish-channel`: the
+ * installed programs see nothing of a release before that. A file already on the host stops the
+ * release: a published file is never overwritten.
  */
 const planUpload = ({
+  version,
   artifacts,
   channelFiles,
   remoteDir,
   publicUrl,
   existing,
 }: {
+  readonly version: string;
   readonly artifacts: readonly string[];
   readonly channelFiles: readonly string[];
   readonly remoteDir: string;
@@ -241,8 +303,10 @@ const planUpload = ({
     steps: [
       ...artifacts.map(upload),
       ...artifacts.map(check),
-      ...channelFiles.map(upload),
-      ...channelFiles.map(check),
+      ...channelFiles.map((file) => ({
+        ...upload(file),
+        remote: `${remoteDir}/${stagedChannelFile(version, file)}`,
+      })),
     ],
   };
 };
@@ -276,24 +340,11 @@ const releaseRecords = ({
   readonly checksums: Checksums;
 }): ReleaseRecord[] => {
   const base = withSlash(publicUrl);
-  const platforms = [
-    {
-      os: "macos",
-      arch: "arm64",
-      file: artifactName(slug, version, "mac", "arm64", "dmg"),
-    },
-    {
-      os: "macos",
-      arch: "x64",
-      file: artifactName(slug, version, "mac", "x64", "dmg"),
-    },
-    {
-      os: "windows",
-      arch: "x64",
-      file: artifactName(slug, version, "win", "x64", "exe"),
-    },
-  ] as const;
-  return platforms.map(({ os, arch, file }) => {
+  return RELEASE_PLATFORMS.map(({ os, arch }) => {
+    const file =
+      os === "macos"
+        ? artifactName(slug, version, "mac", arch, "dmg")
+        : artifactName(slug, version, "win", arch, "exe");
     const sum = checksums[file];
     if (sum === undefined) throw new Error(`no checksum for ${file}`);
     return {
@@ -338,11 +389,16 @@ export type {
 };
 export {
   artifactName,
+  channelFileText,
+  channelOf,
   checkVersion,
+  compareReleases,
   crossCheckChannelFiles,
   parseChangelog,
   parseChannelFile,
   planUpload,
+  RELEASE_PLATFORMS,
   releaseFiles,
   releaseRecords,
+  stagedChannelFile,
 };

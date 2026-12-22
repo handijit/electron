@@ -32,13 +32,18 @@ export type {
 } from "./tooling/release-plan";
 export {
   artifactName,
+  channelFileText,
+  channelOf,
   checkVersion,
+  compareReleases,
   crossCheckChannelFiles,
   parseChangelog,
   parseChannelFile,
   planUpload,
+  RELEASE_PLATFORMS,
   releaseFiles,
   releaseRecords,
+  stagedChannelFile,
 } from "./tooling/release-plan";
 export type { BuildTarget } from "./tooling/target";
 export { BUILD_TARGET_VARIABLE, resolveBuildTarget } from "./tooling/target";

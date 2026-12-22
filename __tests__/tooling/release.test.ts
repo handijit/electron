@@ -240,7 +240,11 @@ describe("release", () => {
       `deploy:/opt/downloads/${SLUG}/.latest.yml.uploading`
     );
     expect(done).toContain(
-      `ssh -o BatchMode=yes deploy mv -f '/opt/downloads/${SLUG}/.latest.yml.uploading' '/opt/downloads/${SLUG}/latest.yml'`
+      `ssh -o BatchMode=yes deploy mv -f '/opt/downloads/${SLUG}/.latest.yml.uploading' '/opt/downloads/${SLUG}/.channel/1.0.0/latest.yml'`
+    );
+    // The file the installed programs read is left alone.
+    expect(done.some((line) => line.endsWith(`/${SLUG}/latest.yml'`))).toBe(
+      false
     );
     expect(fetched.map((call) => call.url)).toEqual(
       Array(3).fill(
@@ -254,7 +258,9 @@ describe("release", () => {
     expect(logs).toContain(
       "  macos/x64: already recorded (409), left as it is"
     );
-    expect(logs.at(-1)).toMatch(/Publish it in the Han Dijit panel/);
+    expect(logs.at(-1)).toMatch(
+      /publish it in the Han Dijit panel.*publish-channel/
+    );
   });
 
   test("should take the identity from CSC_NAME and accept a CDN without a length", async () => {
@@ -263,7 +269,7 @@ describe("release", () => {
       run: (call) =>
         call.command === "curl"
           ? {
-              stdout: call.args.at(-1)?.endsWith(".yml")
+              stdout: call.args.at(-1)?.endsWith(".zip")
                 ? ""
                 : "HTTP/2 200\r\n",
             }

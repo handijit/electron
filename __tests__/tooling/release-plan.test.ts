@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  channelFileText,
+  channelOf,
   checkVersion,
+  compareReleases,
   crossCheckChannelFiles,
   parseChangelog,
   parseChannelFile,
@@ -84,8 +87,9 @@ describe("the upload", () => {
     ]);
   });
 
-  test("should put the artifacts first and the channel files last", () => {
+  test("should put the artifacts first and leave the channel files waiting", () => {
     const plan = planUpload({
+      version: "1.0.0",
       artifacts,
       channelFiles,
       remoteDir: "/r",
@@ -104,14 +108,22 @@ describe("the upload", () => {
       remote: `/r/${SLUG}-1.0.0-mac-arm64.dmg`,
     });
     expect(plan.steps.at(-1)).toEqual({
-      kind: "check",
+      kind: "upload",
       file: "latest.yml",
-      url: "https://x/latest.yml",
+      temp: "/r/.latest.yml.uploading",
+      remote: "/r/.channel/1.0.0/latest.yml",
     });
+    // Nothing of the release lands where the installed programs look.
+    expect(
+      plan.steps.some(
+        (item) => item.kind === "upload" && item.remote === "/r/latest.yml"
+      )
+    ).toBe(false);
   });
 
   test("should never overwrite a published file", () => {
     const plan = planUpload({
+      version: "1.0.0",
       artifacts,
       channelFiles,
       remoteDir: "/r",
@@ -124,6 +136,26 @@ describe("the upload", () => {
         `${SLUG}-1.0.0-win-x64.exe is already published; release a higher version`,
       ],
     });
+  });
+});
+
+describe("versions", () => {
+  test("should name a version's channel", () => {
+    expect(["1.0.0", "1.0.0-beta.2", "1.0"].map(channelOf)).toEqual([
+      "stable",
+      "beta",
+      null,
+    ]);
+  });
+
+  test.each([
+    ["1.2.2", "1.3.0", -1],
+    ["1.10.0", "1.9.9", 1],
+    ["1.3.0", "1.3.0", 0],
+    ["1.3.0-beta.2", "1.3.0-beta.10", -1],
+    ["1.3.0-beta.2", "1.3.0", -1],
+  ])("should order %s and %s", (first, second, order) => {
+    expect(compareReleases(first, second)).toBe(order);
   });
 });
 
@@ -147,6 +179,19 @@ describe("channel files and records", () => {
       version: "1.0.0",
       files: [{ url: zip, sha512: "abc", size: 10 }],
     });
+  });
+
+  test("should write what it reads", () => {
+    const content = {
+      version: "1.0.0",
+      files: [
+        { url: "a.zip", sha512: "x==", size: 10 },
+        { url: "b.zip", sha512: "y==", size: 11 },
+      ],
+    };
+    const text = channelFileText(content, "2026-12-23T00:00:00.000Z");
+    expect(parseChannelFile(text)).toEqual(content);
+    expect(text).toContain("\npath: a.zip\nsha512: x==\nreleaseDate: '2026-");
   });
 
   test("should cross-check the channel file with what was built", () => {

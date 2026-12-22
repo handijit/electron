@@ -7,6 +7,25 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-23
+
+### Added
+
+- `handijit-desktop publish-channel [--version <v>]`: lets the installed programs see a version. It
+  refuses a version the panel has not published on every platform, files on the host that are not the
+  ones the channel files name, and a channel already above it.
+- `handijit-desktop rollback-channel --to <v>`: writes the channel files anew from an earlier version's
+  files on the host. A program already on the newer version stays there.
+- `channelOf`, `compareReleases`, `channelFileText`, `stagedChannelFile` and `RELEASE_PLATFORMS` in
+  `/build`.
+
+### Fixed
+
+- `handijit-desktop release` offered a version to every installed program with its upload, while its
+  release was still a draft: the updater reads `latest*.yml`, not the panel. The channel files now wait
+  in `.channel/<version>/` on the host. **A release needs `publish-channel` after the panel.**
+  `planUpload` takes the `version`.
+
 ## [2.5.1] - 2026-12-22
 
 ### Fixed

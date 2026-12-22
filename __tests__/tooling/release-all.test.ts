@@ -110,7 +110,8 @@ describe("release-all: every program of an engine in one command", () => {
         "ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20",
     });
     expect(fake.logs.at(-1)).toBe(
-      "\nDrafts waiting in the panel (Programlar → the program → Yayınla): teknik-servis 1.1.0, oto-servis 1.5.0"
+      "\nDrafts waiting in the panel (Programlar → the program → Yayınla): teknik-servis 1.1.0, oto-servis 1.5.0" +
+        "\nThen in each program: handijit-desktop publish-channel (no installed program sees it before)"
     );
   });
 

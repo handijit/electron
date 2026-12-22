@@ -13,6 +13,12 @@ const calls = vi.hoisted(() => ({
   checkFuses: vi.fn(),
   checkDeps: vi.fn(),
   verifyOnce: vi.fn(),
+  publishChannel: vi.fn(async () => undefined),
+  rollbackChannel: vi.fn(),
+}));
+vi.mock("../../lib/tooling/cli/channel", () => ({
+  publishChannel: calls.publishChannel,
+  rollbackChannel: calls.rollbackChannel,
 }));
 vi.mock("../../lib/tooling/cli/release", () => ({ release: calls.release }));
 vi.mock("../../lib/tooling/cli/smoke", () => ({ smoke: calls.smoke }));
@@ -76,6 +82,20 @@ describe("runCli", () => {
     expect(calls.checkFuses).toHaveBeenCalledWith(system, ["A.app"]);
     expect(await runCli(system, ["check-deps"])).toBe(0);
     expect(calls.checkDeps).toHaveBeenCalledWith(system);
+  });
+
+  test("should publish and take back the channel", async () => {
+    const { system, errors } = fakeSystem();
+    expect(await runCli(system, ["publish-channel"])).toBe(0);
+    expect(calls.publishChannel).toHaveBeenLastCalledWith(system, {});
+    await runCli(system, ["publish-channel", "--version", "1.2.0"]);
+    expect(calls.publishChannel).toHaveBeenLastCalledWith(system, {
+      version: "1.2.0",
+    });
+    expect(await runCli(system, ["rollback-channel", "--to", "1.1.0"])).toBe(0);
+    expect(calls.rollbackChannel).toHaveBeenCalledWith(system, { to: "1.1.0" });
+    expect(await runCli(system, ["rollback-channel"])).toBe(1);
+    expect(errors).toEqual(["x --to names the version to go back to"]);
   });
 
   test("should print the usage for an unknown command", async () => {

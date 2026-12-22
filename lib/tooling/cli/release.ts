@@ -35,9 +35,11 @@ import { verifyOnce } from "./verify-stamp";
  *      packaged program of this Mac's architecture started and its first screen read (`smoke`)
  *   4. checksums (base64 SHA-512, size) cross-checked with the channel files
  *   5. upload to /opt/downloads/<slug>/ over ssh: artifacts to temporary names, renamed, checked
- *      from outside; channel files last; a published file is never overwritten
+ *      from outside; the channel files wait in `.channel/<version>/`; a published file is never
+ *      overwritten
  *   6. one DRAFT release record per platform at Han Dijit (X-Release-Token); publishing stays a
- *      panel action (the panel refreshes the program page's cache, the API does not)
+ *      panel action (the panel refreshes the program page's cache, the API does not), and
+ *      `handijit-desktop publish-channel` then lets the installed programs see the version
  *
  * Secrets come from the environment and the login keychain only; nothing is written or printed:
  * DESKTOP_MAC_SIGN=1, APPLE_API_KEY (the .p8's path), APPLE_API_KEY_ID, APPLE_API_ISSUER,
@@ -316,10 +318,14 @@ const release = async (
   step("Upload plan");
   const existing = dryRun
     ? []
-    : ssh(`mkdir -p ${urls.remoteDir} && ls -1A ${urls.remoteDir}`, true)
+    : ssh(
+        `mkdir -p ${urls.remoteDir}/.channel/${version} && ls -1A ${urls.remoteDir}`,
+        true
+      )
         .stdout.split("\n")
         .filter(Boolean);
   const plan = planUpload({
+    version,
     artifacts,
     channelFiles,
     remoteDir: urls.remoteDir,
@@ -358,13 +364,13 @@ const release = async (
         join(dist, item.file),
         `${sshHost}:${item.temp}`,
       ]);
-      // Only a channel file replaces its previous version; an artifact never lands on one.
+      // A waiting channel file may be sent again; an artifact never lands on another.
       ssh(
         channelFiles.includes(item.file)
           ? `mv -f '${item.temp}' '${item.remote}'`
           : `mv -n '${item.temp}' '${item.remote}' && test ! -e '${item.temp}'`
       );
-      note(`uploaded ${item.file}`);
+      note(`uploaded ${item.remote}`);
       continue;
     }
     const head = runOrFail(
@@ -381,8 +387,7 @@ const release = async (
         .filter(Boolean)
         .at(-1) ?? ""
     )?.[1];
-    const expected =
-      checksums[item.file]?.size ?? system.size(join(dist, item.file));
+    const expected = (checksums[item.file] as { size: number }).size;
     if (length !== undefined && Number(length) !== expected)
       fail(
         `${item.url} answers ${length} bytes, expected ${expected}: stopped before the next step`
@@ -412,8 +417,9 @@ const release = async (
       );
   }
   system.log(
-    `\n${version} is on the download host and recorded as drafts. Publish it in the Han Dijit panel` +
-      ` (Programlar -> ${slug} -> Sürümler), without a minimum version.`
+    `\n${version} is on the download host and recorded as drafts; no installed program sees it yet. Try` +
+      ` it as installed, publish it in the Han Dijit panel (Programlar -> ${slug} -> Sürümler),` +
+      ` without a minimum version, then run \`handijit-desktop publish-channel\`.`
   );
 };
 
