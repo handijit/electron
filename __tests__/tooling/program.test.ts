@@ -9,9 +9,18 @@ describe("readProgram", () => {
     expect(readProgram(PACKAGE)).toEqual({
       slug: "ornek-program",
       productName: "Han Dijit Ornek",
+      displayName: "Han Dijit Ornek",
       version: "1.0.0",
       appId: "com.handijit.ornek-program",
       smoke: { expect: ["Bugün"], dismiss: ["Şimdilik geç"], activation: [] },
+    });
+  });
+
+  test("should read the name people see, with its Turkish letters", () => {
+    const handijitProgram = { displayName: "Han Dijit Örnek" };
+    expect(readProgram({ ...PACKAGE, handijitProgram })).toMatchObject({
+      productName: "Han Dijit Ornek",
+      displayName: "Han Dijit Örnek",
     });
   });
 
@@ -41,6 +50,8 @@ describe("readProgram", () => {
     [{ productName: 3 }, /ASCII/],
     [{ version: "" }, /version/],
     [{ version: 1 }, /version/],
+    [{ handijitProgram: { displayName: "Giriş/Çıkış" } }, /displayName/],
+    [{ handijitProgram: { displayName: 3 } }, /displayName/],
     [{ handijitProgram: { smoke: { expect: "Bugün" } } }, /expect/],
     [{ handijitProgram: { smoke: { dismiss: [""] } } }, /dismiss/],
   ])("should refuse %j", (patch, message) => {

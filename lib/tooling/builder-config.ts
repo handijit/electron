@@ -73,7 +73,7 @@ const createBuilderConfig = ({
       category: "public.app-category.business",
       icon: `${identity}.icns`,
       minimumSystemVersion: "13.0",
-      extendInfo: { CFBundleDisplayName: program.productName },
+      extendInfo: { CFBundleDisplayName: program.displayName },
       entitlements: "build/entitlements.mac.plist",
       entitlementsInherit: "build/entitlements.mac.plist",
       ...(isMacSigned
@@ -95,8 +95,8 @@ const createBuilderConfig = ({
       oneClick: true,
       // Per user: updates install without an administrator prompt.
       perMachine: false,
-      shortcutName: program.productName,
-      uninstallDisplayName: program.productName,
+      shortcutName: program.displayName,
+      uninstallDisplayName: program.displayName,
       // The data and its backups stay on this computer (program-docs ORTAK.md §12).
       deleteAppDataOnUninstall: false,
     },

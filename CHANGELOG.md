@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-22
+
+### Added
+
+- `handijitProgram.displayName` in a program's package.json: the name people see, with its Turkish
+  letters ("Han Dijit Kartlı PDKS"), in Finder, the Start menu's shortcut and Windows' list of programs.
+  The bundle, the executable and the data folder keep the ASCII `productName`. Without it nothing changes.
+
 ## [2.3.1] - 2026-12-22
 
 ### Fixed

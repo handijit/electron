@@ -23,8 +23,13 @@ type SmokeSettings = {
 type Program = {
   /** The slug (`oto-servis`, program-docs ORTAK.md §15): package name, download folder, licence product, logo. */
   readonly slug: string;
-  /** The ASCII name people see: bundle, executable, data folder. */
+  /** The ASCII name of the bundle, the executable and the data folder. */
   readonly productName: string;
+  /**
+   * 2.4: the name people see, with its Turkish letters (`handijitProgram.displayName`; default
+   * `productName`): Finder, the Start menu's shortcut and Windows' list of programs.
+   */
+  readonly displayName: string;
   /** The version of package.json. */
   readonly version: string;
   /** `com.handijit.<slug>`: never changes after the first release. */
@@ -66,8 +71,14 @@ const readProgram = (pkg: ProgramPackage): Program => {
     throw new Error("package.json has no version");
   const program =
     typeof pkg.handijitProgram === "object" && pkg.handijitProgram !== null
-      ? (pkg.handijitProgram as { smoke?: unknown })
+      ? (pkg.handijitProgram as { displayName?: unknown; smoke?: unknown })
       : {};
+  const { displayName = productName } = program;
+  // The Windows shortcut is a file of this name.
+  if (typeof displayName !== "string" || !/^[^<>:"/\\|?*]+$/.test(displayName))
+    throw new Error(
+      `handijitProgram.displayName must be a name without \\ / : * ? " < > |, got ${String(displayName)}`
+    );
   const smoke =
     typeof program.smoke === "object" && program.smoke !== null
       ? (program.smoke as {
@@ -79,6 +90,7 @@ const readProgram = (pkg: ProgramPackage): Program => {
   return {
     slug: name,
     productName,
+    displayName,
     version,
     appId: `com.handijit.${name}`,
     smoke: {

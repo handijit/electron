@@ -337,8 +337,9 @@ bindSchedulerTray({ scheduler, tray, programName });
 
 Every Han Dijit program builds, tests and releases the same way, so the code lives here once
 instead of in each program. The program's identity is its package.json: `name` is the
-slug (`oto-servis`), `productName` the ASCII name people see, `handijitProgram.smoke` what the
-first screen shows: `expect` (a local build), `dismiss` (buttons pressed on the way) and, 2.0,
+slug (`oto-servis`), `productName` the ASCII name of the bundle and the data folder,
+`handijitProgram.displayName` (2.4, default `productName`) the name people see, with its Turkish
+letters, `handijitProgram.smoke` what the first screen shows: `expect` (a local build), `dismiss` (buttons pressed on the way) and, 2.0,
 `activation` (a production build's first screen on a fresh computer: the license's activation).
 
 ```js

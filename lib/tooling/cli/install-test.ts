@@ -13,11 +13,11 @@ const versionOf = (installer: string): string =>
 /** The program's uninstall entry for this user: its version and folder. */
 const installed = (
   system: System,
-  productName: string
+  displayName: string
 ): UninstallEntry | null => {
   const script =
     "Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue |" +
-    ` Where-Object { $_.DisplayName -eq '${productName.replaceAll("'", "''")}' } |` +
+    ` Where-Object { $_.DisplayName -eq '${displayName.replaceAll("'", "''")}' } |` +
     " Select-Object DisplayVersion, InstallLocation, UninstallString | ConvertTo-Json -Compress";
   // A runner with no uninstall entry yet has no such key: that is "not installed", not a failure.
   const text = system
@@ -57,13 +57,13 @@ const installTest = async (
   if (system.platform !== "win32") fail("install-test runs on Windows only");
   if (first === undefined || second === undefined)
     fail("usage: handijit-desktop install-test <installer A> <installer B>");
-  const { productName } = readProgram(
+  const { displayName, productName } = readProgram(
     JSON.parse(system.readText(join(system.cwd, "package.json"))) as never
   );
   const install = (installer: string, args: readonly string[]): string => {
     const started = system.now();
     runOrFail(system, win32.resolve(installer), args, { timeoutMs: 300_000 });
-    const entry = installed(system, productName);
+    const entry = installed(system, displayName);
     const version = versionOf(installer);
     if (entry?.version !== version)
       fail(
@@ -79,7 +79,7 @@ const installTest = async (
     );
     return exe;
   };
-  if (installed(system, productName) !== null)
+  if (installed(system, displayName) !== null)
     fail("the program is already installed on this runner");
   await smoke(install(first as string, ["/S"]));
   await smoke(install(second as string, ["/S", "--updated"]));
