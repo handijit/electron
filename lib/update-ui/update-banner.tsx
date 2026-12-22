@@ -167,6 +167,7 @@ const UpdateBanner = ({
 
   const later = (key: string): ReactNode => (
     <Button
+      type="button"
       variant={UIVariant.GHOST}
       size={UISize.SMALL}
       onClick={() => {
@@ -201,6 +202,7 @@ const UpdateBanner = ({
           actions: (
             <>
               <Button
+                type="button"
                 variant={UIVariant.PRIMARY}
                 size={UISize.SMALL}
                 startIcon={<DownloadIcon />}
@@ -256,6 +258,7 @@ const UpdateBanner = ({
           actions: (
             <>
               <Button
+                type="button"
                 variant={UIVariant.PRIMARY}
                 size={UISize.SMALL}
                 startIcon={<RestartIcon />}
@@ -288,6 +291,7 @@ const UpdateBanner = ({
               actions: (
                 <>
                   <Button
+                    type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.SMALL}
                     // With an update at hand the failure was a download: get it again.
@@ -297,6 +301,7 @@ const UpdateBanner = ({
                   </Button>
                   {current.update?.installerUrl == null ? null : (
                     <Button
+                      type="button"
                       variant={UIVariant.SECONDARY}
                       size={UISize.SMALL}
                       startIcon={<DownloadIcon />}
@@ -323,6 +328,7 @@ const UpdateBanner = ({
                     note: text.cannotSelfUpdate,
                     actions: (
                       <Button
+                        type="button"
                         variant={UIVariant.SECONDARY}
                         size={UISize.SMALL}
                         startIcon={<DownloadIcon />}

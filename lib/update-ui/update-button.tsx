@@ -77,7 +77,12 @@ const UpdateButton = ({
       </span>
     ) : null;
   const checkButton = isAlwaysVisible ? (
-    <Button variant={UIVariant.SECONDARY} size={size} onClick={run(check)}>
+    <Button
+      type="button"
+      variant={UIVariant.SECONDARY}
+      size={size}
+      onClick={run(check)}
+    >
       {text.check}
     </Button>
   ) : null;
@@ -87,6 +92,7 @@ const UpdateButton = ({
       case "available":
         return (
           <Button
+            type="button"
             variant={UIVariant.OUTLINE}
             size={size}
             startIcon={<DownloadIcon />}
@@ -125,6 +131,7 @@ const UpdateButton = ({
       case "downloaded":
         return (
           <Button
+            type="button"
             variant={UIVariant.PRIMARY}
             size={size}
             startIcon={<RestartIcon />}
@@ -140,6 +147,7 @@ const UpdateButton = ({
           <>
             {note(state.error.message)}
             <Button
+              type="button"
               variant={UIVariant.SECONDARY}
               size={size}
               startIcon={<WarningIcon />}
@@ -155,7 +163,13 @@ const UpdateButton = ({
 
       case "checking":
         return isAlwaysVisible ? (
-          <Button variant={UIVariant.SECONDARY} size={size} isLoading disabled>
+          <Button
+            type="button"
+            variant={UIVariant.SECONDARY}
+            size={size}
+            isLoading
+            disabled
+          >
             {text.checking}
           </Button>
         ) : null;

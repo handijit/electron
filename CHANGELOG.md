@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-22
+
+### Fixed
+
+- No button of the package sends the form it stands in by itself: each says its type, and lint
+  (`handijit/button-has-type`, `@handijitcom/config` 1.6) refuses one that does not.
+
 ## [2.3.0] - 2026-12-22
 
 ### Added

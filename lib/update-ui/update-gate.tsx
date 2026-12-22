@@ -118,6 +118,7 @@ const UpdateGate = ({
   ): ReactNode =>
     update?.installerUrl == null ? null : (
       <Button
+        type="button"
         variant={variant}
         size={UISize.MEDIUM}
         startIcon={isPrimary ? <DownloadIcon /> : undefined}
@@ -144,6 +145,7 @@ const UpdateGate = ({
               : text.downloadSize(formatBytes(current.update.sizeBytes)),
           actions: (
             <Button
+              type="button"
               variant={UIVariant.PRIMARY}
               size={UISize.MEDIUM}
               startIcon={<DownloadIcon />}
@@ -192,6 +194,7 @@ const UpdateGate = ({
           note: text.announceDownloaded(current.update.version),
           actions: (
             <Button
+              type="button"
               variant={UIVariant.PRIMARY}
               size={UISize.MEDIUM}
               startIcon={<RestartIcon />}
@@ -214,6 +217,7 @@ const UpdateGate = ({
           actions: (
             <>
               <Button
+                type="button"
                 variant={UIVariant.PRIMARY}
                 size={UISize.MEDIUM}
                 onClick={run(install)}
@@ -241,6 +245,7 @@ const UpdateGate = ({
           actions: (
             <>
               <Button
+                type="button"
                 variant={UIVariant.PRIMARY}
                 size={UISize.MEDIUM}
                 onClick={run(check)}
