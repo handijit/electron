@@ -7,7 +7,8 @@ type SessionGuardsOptions = {
   /** Decides which page counts as the app itself. */
   policy: UrlPolicy;
   /**
-   * Permissions the app's own pages may use, like `"notifications"`. Default: none.
+   * Permissions the app's own pages may use beside writing to the clipboard, which they always
+   * may; like `"notifications"`. Default: none.
    * Screen capture is `"display-capture"` since Electron 45; `"media"` alone does not cover it.
    */
   permissions?: readonly string[];
@@ -18,9 +19,23 @@ type SessionGuardsOptions = {
 };
 
 /**
- * Denies every permission request by default, for requests and for silent checks alike, and
- * for device pickers but the serial port the user chose. In development it also puts the CSP on the dev server's responses,
- * which do not pass through the `app://` handler.
+ * What the app's own pages may do in every program: put text on the clipboard ("Kopyala").
+ * Reading it (`"clipboard-read"`) stays denied, as another program's text may be a secret.
+ */
+const ALWAYS_GRANTED = ["clipboard-sanitized-write"] as const;
+
+/** Who asks: the frame's own address, which is not the window's for a sub-frame. */
+type Asker = {
+  readonly requestingUrl?: string;
+  readonly isMainFrame: boolean;
+};
+
+/**
+ * Denies every permission but the clipboard's write by default, for requests and for silent
+ * checks alike, and device pickers but the serial port the user chose. A permission is only for
+ * the app's own page: the window and the frame that asks must both be the app's. In development
+ * it also puts the CSP on the dev server's responses, which do not pass through the `app://`
+ * handler.
  *
  * It takes the session's single `onHeadersReceived` slot when a dev server is in use.
  */
@@ -33,17 +48,32 @@ const installSessionGuards = (
     devContentSecurityPolicy,
   }: SessionGuardsOptions
 ): void => {
-  const granted = new Set(
-    serialPort === undefined ? permissions : [...permissions, "serial"]
-  );
-  const isGranted = (permission: string, url: string | undefined): boolean =>
-    granted.has(permission) && url !== undefined && policy.isTrustedAppUrl(url);
+  const granted = new Set<string>([
+    ...ALWAYS_GRANTED,
+    ...permissions,
+    ...(serialPort === undefined ? [] : ["serial"]),
+  ]);
+  const isGranted = (
+    permission: string,
+    windowUrl: string | undefined,
+    { requestingUrl, isMainFrame }: Asker
+  ): boolean =>
+    granted.has(permission) &&
+    windowUrl !== undefined &&
+    policy.isTrustedAppUrl(windowUrl) &&
+    // Without an address of its own only the main frame is known to be the window's page.
+    (requestingUrl === undefined
+      ? isMainFrame
+      : policy.isTrustedAppUrl(requestingUrl));
 
-  session.setPermissionRequestHandler((webContents, permission, callback) => {
-    callback(isGranted(permission, webContents.getURL()));
-  });
-  session.setPermissionCheckHandler((webContents, permission) =>
-    isGranted(permission, webContents?.getURL())
+  session.setPermissionRequestHandler(
+    (webContents, permission, callback, details) => {
+      callback(isGranted(permission, webContents.getURL(), details));
+    }
+  );
+  session.setPermissionCheckHandler(
+    (webContents, permission, _requestingOrigin, details) =>
+      isGranted(permission, webContents?.getURL(), details)
   );
   session.setDevicePermissionHandler(
     (details) => serialPort?.isGranted(details) ?? false

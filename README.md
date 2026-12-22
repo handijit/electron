@@ -622,8 +622,11 @@ tokens; `useUpdate()` gives a program with its own design the same state.
   prevented.
 - **External links:** only `https://` URLs of `externalHosts` reach `shell.openExternal`, never
   with credentials. Default: none.
-- **Permissions:** denied unless listed and asked by the app's own page; device access denied, but
-  for the one serial port the user chose (`serialPort`).
+- **Permissions:** the app's own page may write to the clipboard (`navigator.clipboard.writeText`)
+  without a setting; every other permission, reading the clipboard included, is denied unless
+  listed in `permissions`. The window and the frame that asks must both be the app's, so a framed
+  foreign page gets none. Device access is denied, but for the one serial port the user chose
+  (`serialPort`).
 - **`app://`:** `GET`/`HEAD` only, one host, the path checked after decoding, a missing asset is
   a 404, every response carries the CSP (a `documentPolicies` file its own) and `nosniff`.
 - **Frames:** none (`frame-src 'none'`) unless `contentSecurityPolicy.frameSrc` names documents.

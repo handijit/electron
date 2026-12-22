@@ -12,14 +12,18 @@ const policy = (devServerUrl?: string): UrlPolicy => ({
   isAllowedExternalUrl: () => false,
 });
 
+type Asker = { requestingUrl?: string; isMainFrame: boolean };
 type RequestHandler = (
   contents: { getURL: () => string },
   permission: string,
-  callback: (isGranted: boolean) => void
+  callback: (isGranted: boolean) => void,
+  details: Asker
 ) => void;
 type CheckHandler = (
   contents: { getURL: () => string } | null,
-  permission: string
+  permission: string,
+  requestingOrigin: string,
+  details: Asker
 ) => boolean;
 
 const install = (
@@ -27,11 +31,29 @@ const install = (
 ) => {
   const session = createSession();
   installSessionGuards(session as never, { policy: policy(), ...options });
+  const ask = session.setPermissionRequestHandler.mock
+    .calls[0]?.[0] as RequestHandler;
+  const look = session.setPermissionCheckHandler.mock
+    .calls[0]?.[0] as CheckHandler;
   return {
     session,
-    request: session.setPermissionRequestHandler.mock
-      .calls[0]?.[0] as RequestHandler,
-    check: session.setPermissionCheckHandler.mock.calls[0]?.[0] as CheckHandler,
+    /** Asked by the window's own page, unless another asker is given. */
+    request: (
+      contents: ReturnType<typeof page>,
+      permission: string,
+      callback: (isGranted: boolean) => void,
+      details: Asker = { requestingUrl: contents.getURL(), isMainFrame: true }
+    ) => {
+      ask(contents, permission, callback, details);
+    },
+    check: (
+      contents: ReturnType<typeof page> | null,
+      permission: string,
+      details: Asker = {
+        ...(contents === null ? {} : { requestingUrl: contents.getURL() }),
+        isMainFrame: true,
+      }
+    ) => look(contents, permission, "", details),
     device: session.setDevicePermissionHandler.mock
       .calls[0]?.[0] as () => boolean,
   };
@@ -40,7 +62,7 @@ const install = (
 const page = (url: string) => ({ getURL: () => url });
 
 describe("installSessionGuards", () => {
-  test("should deny every permission request by default", () => {
+  test("should deny every other permission request by default", () => {
     const { request } = install();
     const callback = vi.fn();
     request(page("app://bundle/"), "notifications", callback);
@@ -61,6 +83,50 @@ describe("installSessionGuards", () => {
     expect(check(page("app://bundle/"), "clipboard-read")).toBe(true);
     expect(check(page("app://bundle/"), "geolocation")).toBe(false);
     expect(check(null, "clipboard-read")).toBe(false);
+  });
+
+  test("should let the app's own page write to the clipboard, and never read it", () => {
+    const { check, request } = install();
+    const callback = vi.fn();
+    const own = page("app://bundle/index.html");
+    const foreign = page("https://evil.example/");
+    request(own, "clipboard-sanitized-write", callback);
+    request(own, "clipboard-read", callback);
+    request(foreign, "clipboard-sanitized-write", callback);
+    expect(callback.mock.calls).toEqual([[true], [false], [false]]);
+    expect(check(own, "clipboard-sanitized-write")).toBe(true);
+    expect(check(own, "clipboard-read")).toBe(false);
+    expect(check(foreign, "clipboard-sanitized-write")).toBe(false);
+    expect(check(null, "clipboard-sanitized-write")).toBe(false);
+  });
+
+  test.each([
+    ["a foreign frame", "https://evil.example/", false],
+    ["a document written into a frame", "about:srcdoc", false],
+    ["a frame of unknown address", undefined, false],
+    ["the app's own frame", "app://bundle/preview.html", true],
+  ])("should answer %s by its own address", (_name, url, isAllowed) => {
+    const { check, request } = install({ permissions: ["notifications"] });
+    const own = page("app://bundle/");
+    const asker = {
+      ...(url === undefined ? {} : { requestingUrl: url }),
+      isMainFrame: false,
+    };
+    for (const permission of ["clipboard-sanitized-write", "notifications"]) {
+      const callback = vi.fn();
+      request(own, permission, callback, asker);
+      expect(callback).toHaveBeenCalledWith(isAllowed);
+      expect(check(own, permission, asker)).toBe(isAllowed);
+    }
+  });
+
+  test("should take a check without an address for the page's own in the main frame", () => {
+    const { check } = install();
+    expect(
+      check(page("app://bundle/"), "clipboard-sanitized-write", {
+        isMainFrame: true,
+      })
+    ).toBe(true);
   });
 
   test("should always deny device access", () => {

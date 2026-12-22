@@ -102,7 +102,7 @@ type StartAppOptions<C extends Contract, L> = {
   documentPreviews?: boolean;
   /** Hosts whose `https://` links open in the system browser. Default: none. */
   externalHosts?: readonly string[] | "any-https";
-  /** Permissions the app's own pages may use. Default: none. */
+  /** Permissions the app's own pages may use beside writing to the clipboard. Default: none. */
   permissions?: readonly string[];
   /**
    * The program reads one serial port, a scale's (2.3): its page may use the port the user chose
