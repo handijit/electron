@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
+import { BUILD_TARGET_VARIABLE } from "../target";
 import { runOrFail } from "./system";
 import type { System } from "./system";
 
@@ -87,7 +88,8 @@ const stampFolder = (system: System, name: string): string => {
 
 /**
  * The program's full verification (`npm run verify`), once per content: with `reuse` a stamp of
- * the same key skips it. A pass on a clean tree that did not change while it ran records a stamp.
+ * the same key skips it. The production build and `check-deps` come first, so a dependency the
+ * package would miss stops it at once, not at the release after the long tests. A pass on a clean tree that did not change while it ran records a stamp.
  * AGENT_GUIDE section 4, ELECTRON_APP sections 17 and 18.
  */
 const verifyOnce = (
@@ -114,6 +116,11 @@ const verifyOnce = (
   }
   if (before === undefined)
     system.log("  ! not a clean committed tree: verified, but not stamped");
+  // Seconds before the long tests: a package that would be missing from the installed program.
+  runOrFail(system, "npx", ["electron-vite", "build"], {
+    env: { [BUILD_TARGET_VARIABLE]: "production" },
+  });
+  runOrFail(system, "npx", ["handijit-desktop", "check-deps"]);
   runOrFail(system, "npm", ["run", "verify"]);
   if (before === undefined || path === undefined) return;
   if (verifiedState(system)?.key !== before.key) {

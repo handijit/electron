@@ -17,11 +17,13 @@ const setup = ({
   tree = {},
   afterVerify,
   verifyStatus = 0,
+  depsStatus = 0,
   files = {},
 }: {
   tree?: Tree;
   afterVerify?: Tree;
   verifyStatus?: number;
+  depsStatus?: number;
   files?: Record<string, string>;
 } = {}) => {
   let state = tree;
@@ -38,6 +40,7 @@ const setup = ({
         if (afterVerify !== undefined) state = afterVerify;
         return { status: verifyStatus };
       }
+      if (call.args[1] === "check-deps") return { status: depsStatus };
       if (call.command !== "git") return undefined;
       if (state.status !== undefined) return { status: state.status };
       if (call.args[0] === "status")
@@ -83,6 +86,38 @@ describe("verifyOnce", () => {
     // Forced (`--verify`): it runs.
     verifyOnce(second.system, { reuse: false });
     expect(second.verifies()).toBe(1);
+  });
+
+  test("should check the packaged dependencies of the production build before the long tests", () => {
+    const green = setup();
+    verifyOnce(green.system, { reuse: true });
+    expect(
+      green.runs
+        .filter((call) => call.command !== "git")
+        .map((call) => [call.command, ...call.args].join(" "))
+    ).toEqual([
+      "npx electron-vite build",
+      "npx handijit-desktop check-deps",
+      "npm run verify",
+    ]);
+    expect(
+      green.runs.find((call) => call.args[0] === "electron-vite")?.options?.env
+    ).toEqual({ HANDIJIT_TARGET: "production" });
+
+    const red = setup({ depsStatus: 1 });
+    expect(() => verifyOnce(red.system, { reuse: true })).toThrow(
+      /npx handijit-desktop failed/
+    );
+    expect(red.verifies()).toBe(0);
+    expect(red.stamps()).toEqual([]);
+
+    // A stamped content is neither built nor checked again.
+    const [path] = green.stamps() as [string];
+    const stamped = setup({
+      files: { [path]: green.files.get(path) as string },
+    });
+    verifyOnce(stamped.system, { reuse: true });
+    expect(stamped.runs.every((call) => call.command === "git")).toBe(true);
   });
 
   test("should run verify when the key does not match", () => {

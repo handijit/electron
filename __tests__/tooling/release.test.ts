@@ -126,7 +126,7 @@ describe("release", () => {
       "npx electron-vite build",
       "npx handijit-desktop check-deps",
       "npx handijit-desktop smoke --app /p/dist/mac-arm64/Han Dijit Ornek.app/Contents/MacOS/Han Dijit Ornek --activation",
-    ].map((line) => done.indexOf(line));
+    ].map((line) => done.lastIndexOf(line));
     expect(order.every((index) => index !== -1)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
     expect(

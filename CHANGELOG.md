@@ -7,6 +7,15 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-22
+
+### Added
+
+- `handijit-desktop verify` makes the production build and runs `check-deps` before the program's
+  `npm run verify`: a library the installed program would miss stops the push in seconds, instead of the
+  release after the long tests. Content already verified skips both, as before; the release still checks its own
+  build.
+
 ## [2.4.1] - 2026-12-22
 
 ### Fixed
