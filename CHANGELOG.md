@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-22
+
+### Added
+
+- `startApp({ serialPort: true })` and `context.serialPort` (`SerialPortAccess`): the program's own page may
+  use the one serial port its user chose, a scale's, and no other device. `ask()` lists the ports once the
+  page calls `navigator.serial.requestPort()`, `choose(portId)` answers it and keeps the port on the
+  computer (`serial-port.json`), `forget()` drops it. With a port kept, `requestPort()` gets it
+  without a question and `getPorts()` finds it after a restart.
+  `createSerialPortAccess` alone, with `installSessionGuards({ serialPort })`.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added

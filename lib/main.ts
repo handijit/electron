@@ -48,6 +48,12 @@ import type {
   SafeWebPreferences,
   SecureWindowOptions,
 } from "./main/secure-window";
+import type {
+  SerialPortAccess,
+  SerialPortChoice,
+  SerialPortOption,
+} from "./main/serial-port";
+import createSerialPortAccess from "./main/serial-port";
 import installSessionGuards from "./main/session-guards";
 import type { SessionGuardsOptions } from "./main/session-guards";
 import createSettingsStore from "./main/settings-store";
@@ -87,6 +93,7 @@ export {
   createLogger,
   createSecretStore,
   createSecureWindow,
+  createSerialPortAccess,
   createSettingsStore,
   createThemeBridge,
   createTray,
@@ -138,6 +145,9 @@ export type {
   SecretStoreOptions,
   SecretVault,
   SecureWindowOptions,
+  SerialPortAccess,
+  SerialPortChoice,
+  SerialPortOption,
   SessionGuardsOptions,
   SettingsStore,
   SettingsStoreOptions,

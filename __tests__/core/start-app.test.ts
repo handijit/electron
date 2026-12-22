@@ -455,6 +455,23 @@ describe("startApp", () => {
     ).not.toHaveBeenCalled();
   });
 
+  test("should open a serial port only to a program that asks for one", async () => {
+    const without = await startApp(options());
+    expect(without?.serialPort).toBeNull();
+    const session = createSession();
+    const context = await startApp(
+      options({
+        serialPort: true,
+        window: {
+          preload: "/app/preload.cjs",
+          webPreferences: { session: session as never },
+        },
+      })
+    );
+    expect(context?.serialPort?.chosen()).toBeNull();
+    expect(session.listenerCount("select-serial-port")).toBe(1);
+  });
+
   test("should frame printout previews only when asked, and serve each once", async () => {
     const context = await startApp(
       options({

@@ -156,12 +156,13 @@ const protocol = {
   }),
 };
 
-const createSession = () => ({
-  setPermissionRequestHandler: vi.fn(),
-  setPermissionCheckHandler: vi.fn(),
-  setDevicePermissionHandler: vi.fn(),
-  webRequest: { onHeadersReceived: vi.fn() },
-});
+const createSession = () =>
+  Object.assign(new EventEmitter(), {
+    setPermissionRequestHandler: vi.fn(),
+    setPermissionCheckHandler: vi.fn(),
+    setDevicePermissionHandler: vi.fn(),
+    webRequest: { onHeadersReceived: vi.fn() },
+  });
 
 const session = { defaultSession: createSession() };
 

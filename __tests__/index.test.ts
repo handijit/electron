@@ -66,6 +66,7 @@ const EXPECTED_MAIN = [
   "createLogger",
   "createSecretStore",
   "createSecureWindow",
+  "createSerialPortAccess",
   "createSettingsStore",
   "createThemeBridge",
   "createTray",

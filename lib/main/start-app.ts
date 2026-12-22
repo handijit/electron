@@ -23,6 +23,8 @@ import type { Logger, LoggerOptions } from "./logger";
 import registerCoreHandlers from "./register-core-handlers";
 import createSecureWindow from "./secure-window";
 import type { SecureWindowOptions } from "./secure-window";
+import createSerialPortAccess from "./serial-port";
+import type { SerialPortAccess } from "./serial-port";
 import installSessionGuards from "./session-guards";
 import createSettingsStore from "./settings-store";
 import { acquireSingleInstance, findDeepLink } from "./single-instance";
@@ -56,6 +58,8 @@ type AppContext<C extends Contract> = {
    * served with the document's own policy; the window frames it when `documentPreviews` is on.
    */
   readonly previewDocument: (html: string) => string;
+  /** The program's serial port (2.3); `null` unless `serialPort` is on. */
+  readonly serialPort: SerialPortAccess | null;
 };
 
 type DeepLinkOptions<L> = {
@@ -100,6 +104,11 @@ type StartAppOptions<C extends Contract, L> = {
   externalHosts?: readonly string[] | "any-https";
   /** Permissions the app's own pages may use. Default: none. */
   permissions?: readonly string[];
+  /**
+   * The program reads one serial port, a scale's (2.3): its page may use the port the user chose
+   * through `context.serialPort`, and no other device. Default: off.
+   */
+  serialPort?: boolean;
   /** Logger settings. */
   log?: LoggerOptions;
   /** Where the theme preference lives. Default: a `theme.json` file in `userData`. */
@@ -175,6 +184,7 @@ const startApp = async <C extends Contract, L = never>({
   documentPreviews = false,
   externalHosts,
   permissions,
+  serialPort: hasSerialPort = false,
   log,
   themeStore,
   deepLink,
@@ -255,20 +265,23 @@ const startApp = async <C extends Contract, L = never>({
     contentSecurityPolicy: buildContentSecurityPolicy(contentSecurityPolicy),
     documentPolicies,
   });
-  installSessionGuards(
-    windowOptions.webPreferences?.session ?? session.defaultSession,
-    {
-      policy,
-      permissions,
-      devContentSecurityPolicy:
-        devServerUrl === undefined
-          ? undefined
-          : buildContentSecurityPolicy({
-              ...contentSecurityPolicy,
-              devServerUrl,
-            }),
-    }
-  );
+  const windowSession =
+    windowOptions.webPreferences?.session ?? session.defaultSession;
+  const serialPort = hasSerialPort
+    ? await createSerialPortAccess(windowSession, { policy })
+    : undefined;
+  installSessionGuards(windowSession, {
+    policy,
+    permissions,
+    serialPort,
+    devContentSecurityPolicy:
+      devServerUrl === undefined
+        ? undefined
+        : buildContentSecurityPolicy({
+            ...contentSecurityPolicy,
+            devServerUrl,
+          }),
+  });
 
   const theme = createThemeBridge(themeStore ?? (await createThemeFileStore()));
   // The system may reset the appearance while it sleeps or is locked; the preference is put
@@ -305,6 +318,7 @@ const startApp = async <C extends Contract, L = never>({
     policy,
     getWindow: () => mainWindow,
     previewDocument: previews.url,
+    serialPort: serialPort ?? null,
     showWindow: () => {
       const isMac = process.platform === "darwin";
       // A hidden macOS app (Cmd+H) keeps its windows hidden until the app itself is shown.

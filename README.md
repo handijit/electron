@@ -260,6 +260,21 @@ The renderer imports the contract as a type only, so no schema reaches the page 
 development `startApp` loads `process.env.ELECTRON_RENDERER_URL` instead of `app://bundle/`,
 only when the app is not packaged and the URL is a loopback address.
 
+### A serial port (2.3)
+
+`startApp({ serialPort: true })` lets the program's own page read one serial device, a scale, with the
+Web Serial API (`@handijitcom/devices/browser`). The user chooses the port in the settings; the program
+shows the list itself:
+
+1. The page calls main's `context.serialPort.ask()` over a channel of its own and, in the same click,
+   `navigator.serial.requestPort()`. `ask` resolves with the ports in sight.
+2. The user picks one; main's `choose(portId)` keeps it in `serial-port.json` of `userData` and the page's
+   request resolves with it. `choose(null)` gives up: the request fails with `NotFoundError`.
+
+From then on `requestPort()` (from a click) gets the kept port without a question, and `getPorts()`
+finds an adapter with a serial number of its own after a restart, without a click. `forget()` drops
+it. Any other device, page or port is refused.
+
 ## Silent printing
 
 ```ts
@@ -606,7 +621,8 @@ tokens; `useUpdate()` gives a program with its own design the same state.
   prevented.
 - **External links:** only `https://` URLs of `externalHosts` reach `shell.openExternal`, never
   with credentials. Default: none.
-- **Permissions:** denied unless listed and asked by the app's own page; device access denied.
+- **Permissions:** denied unless listed and asked by the app's own page; device access denied, but
+  for the one serial port the user chose (`serialPort`).
 - **`app://`:** `GET`/`HEAD` only, one host, the path checked after decoding, a missing asset is
   a 404, every response carries the CSP (a `documentPolicies` file its own) and `nosniff`.
 - **Frames:** none (`frame-src 'none'`) unless `contentSecurityPolicy.frameSrc` names documents.

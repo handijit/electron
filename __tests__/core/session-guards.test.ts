@@ -67,6 +67,20 @@ describe("installSessionGuards", () => {
     expect(install({ permissions: ["hid"] }).device()).toBe(false);
   });
 
+  test("should ask the serial port's own guard, and open no other device", () => {
+    const isGranted = vi.fn(
+      ({ deviceType }: { deviceType: string }) => deviceType === "serial"
+    );
+    const { check, session } = install({ serialPort: { isGranted } });
+    const device = session.setDevicePermissionHandler.mock
+      .calls[0]?.[0] as (details: { deviceType: string }) => boolean;
+    expect(check(page("app://bundle/"), "serial")).toBe(true);
+    expect(check(page("https://evil.example/"), "serial")).toBe(false);
+    expect(check(page("app://bundle/"), "hid")).toBe(false);
+    expect(device({ deviceType: "serial" })).toBe(true);
+    expect(device({ deviceType: "usb" })).toBe(false);
+  });
+
   test("should put the development policy on the dev server's responses", () => {
     const { session } = install({
       policy: policy("http://localhost:5173"),
