@@ -11,6 +11,14 @@ type SecretStoreOptions = {
   directory?: string;
 };
 
+/** What `read` finds under a name. */
+type SecretReading =
+  | { readonly status: "found"; readonly value: string }
+  /** Never stored here. */
+  | { readonly status: "missing" }
+  /** Stored, but the operating system does not open it now; the file is kept as it is. */
+  | { readonly status: "unreadable" };
+
 /** Secrets encrypted with the operating system's key store. Main process only. */
 type SecretStore = {
   /** Whether secrets can be stored on this machine right now. */
@@ -23,7 +31,17 @@ type SecretStore = {
   readonly delete: (name: string) => Promise<void>;
 };
 
-/** Thrown by `set` when the operating system offers no real encryption. Nothing was written. */
+/** What `createSecretStore` makes: a `SecretStore` that can also say why a secret has no value. */
+type SecretVault = SecretStore & {
+  /**
+   * Reads a secret whose loss would cost data (an encrypted data file's key): it says why there is
+   * no value, never removes what it cannot decrypt, and rejects with `SecretStoreUnavailableError`
+   * when the operating system offers no encryption.
+   */
+  readonly read: (name: string) => Promise<SecretReading>;
+};
+
+/** Thrown by `set` and `read` when the operating system offers no real encryption. Nothing was written. */
 class SecretStoreUnavailableError extends Error {
   readonly code = "SECRET_STORE_UNAVAILABLE" as const;
 
@@ -50,9 +68,15 @@ const checkName = (name: string): string => {
   return name;
 };
 
-const createMockSecretStore = (): SecretStore => ({
+const createMockSecretStore = (): SecretVault => ({
   isAvailable: async () => true,
   get: async (name) => mockKeychain.get(checkName(name)) ?? null,
+  read: async (name) => {
+    const value = mockKeychain.get(checkName(name));
+    return value === undefined
+      ? { status: "missing" }
+      : { status: "found", value };
+  },
   set: async (name, value) => void mockKeychain.set(checkName(name), value),
   delete: async (name) => void mockKeychain.delete(checkName(name)),
 });
@@ -71,7 +95,7 @@ const createMockSecretStore = (): SecretStore => ({
  */
 const createSecretStore = ({
   directory,
-}: SecretStoreOptions = {}): SecretStore => {
+}: SecretStoreOptions = {}): SecretVault => {
   if (app.commandLine.hasSwitch(MOCK_KEYCHAIN_SWITCH))
     return createMockSecretStore();
   const folder = directory ?? join(app.getPath("userData"), "secrets");
@@ -99,6 +123,38 @@ const createSecretStore = ({
     await rm(pathOf(name), { force: true });
   };
 
+  const decrypt = async (name: string, encrypted: Buffer): Promise<string> => {
+    const { result, shouldReEncrypt } =
+      await safeStorage.decryptStringAsync(encrypted);
+    // The OS rotated its key: write the value again under the new one. Best effort.
+    if (shouldReEncrypt) await set(name, result).catch(() => undefined);
+    return result;
+  };
+
+  const read = async (name: string): Promise<SecretReading> => {
+    const path = pathOf(name);
+    if (!(await isAvailable())) throw new SecretStoreUnavailableError();
+
+    let encrypted: Buffer;
+    try {
+      encrypted = await readFile(path);
+    } catch (error) {
+      // Only a file that is not there is a missing secret; one the disk refuses still exists.
+      return {
+        status:
+          (error as NodeJS.ErrnoException).code === "ENOENT"
+            ? "missing"
+            : "unreadable",
+      };
+    }
+
+    try {
+      return { status: "found", value: await decrypt(name, encrypted) };
+    } catch {
+      return { status: "unreadable" };
+    }
+  };
+
   const get = async (name: string): Promise<string | null> => {
     const path = pathOf(name);
     if (!(await isAvailable())) return null;
@@ -107,11 +163,7 @@ const createSecretStore = ({
     if (encrypted === null) return null;
 
     try {
-      const { result, shouldReEncrypt } =
-        await safeStorage.decryptStringAsync(encrypted);
-      // The OS rotated its key: write the value again under the new one. Best effort.
-      if (shouldReEncrypt) await set(name, result).catch(() => undefined);
-      return result;
+      return await decrypt(name, encrypted);
     } catch {
       // Encrypted under a key this machine no longer has: the blob is useless, drop it.
       await remove(name).catch(() => undefined);
@@ -119,9 +171,9 @@ const createSecretStore = ({
     }
   };
 
-  return { isAvailable, get, set, delete: remove };
+  return { isAvailable, get, read, set, delete: remove };
 };
 
-export type { SecretStore, SecretStoreOptions };
+export type { SecretReading, SecretStore, SecretStoreOptions, SecretVault };
 export { SecretStoreUnavailableError };
 export default createSecretStore;

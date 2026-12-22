@@ -1,5 +1,12 @@
 import type * as FsPromises from "node:fs/promises";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -139,6 +146,47 @@ describe("createSecretStore", () => {
     await expect(store.get("token")).resolves.toBe(null);
   });
 
+  describe("read", () => {
+    test("should tell a stored secret from a missing one", async () => {
+      const store = createSecretStore({ directory });
+      await store.set("data-key", "s3cr3t");
+      await expect(store.read("data-key")).resolves.toEqual({
+        status: "found",
+        value: "s3cr3t",
+      });
+      await expect(store.read("none")).resolves.toEqual({ status: "missing" });
+      await expect(store.read("../x")).rejects.toThrow(TypeError);
+    });
+
+    test("should keep a secret it cannot decrypt, so that a later start can", async () => {
+      const store = createSecretStore({ directory });
+      await store.set("data-key", "s3cr3t");
+      safeStorage.decryptStringAsync.mockRejectedValueOnce(new Error("denied"));
+      await expect(store.read("data-key")).resolves.toEqual({
+        status: "unreadable",
+      });
+      expect(await readdir(directory)).toEqual(["data-key.bin"]);
+      await expect(store.read("data-key")).resolves.toMatchObject({
+        value: "s3cr3t",
+      });
+    });
+
+    test("should not call a file the disk refuses missing", async () => {
+      await mkdir(join(directory, "data-key.bin"));
+      await expect(
+        createSecretStore({ directory }).read("data-key")
+      ).resolves.toEqual({ status: "unreadable" });
+    });
+
+    test("should say that the key store is unavailable instead of answering", async () => {
+      const store = createSecretStore({ directory });
+      safeStorage.isAsyncEncryptionAvailable.mockResolvedValue(false);
+      await expect(store.read("data-key")).rejects.toBeInstanceOf(
+        SecretStoreUnavailableError
+      );
+    });
+  });
+
   test("should write a secret again under the operating system's new key", async () => {
     const store = createSecretStore({ directory });
     await writeFile(join(directory, "token.bin"), "old-key-blob");
@@ -188,6 +236,11 @@ describe("createSecretStore", () => {
     await expect(store.isAvailable()).resolves.toBe(true);
     await store.set("token", "s3cr3t");
     await expect(other.get("token")).resolves.toBe("s3cr3t");
+    await expect(other.read("token")).resolves.toEqual({
+      status: "found",
+      value: "s3cr3t",
+    });
+    await expect(other.read("none")).resolves.toEqual({ status: "missing" });
     await store.delete("token");
     await expect(store.get("token")).resolves.toBeNull();
     await expect(store.get("../x")).rejects.toThrow(TypeError);

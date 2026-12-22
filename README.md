@@ -124,6 +124,12 @@ awaited by `startApp`; the window shows the program's own waiting state meanwhil
 is logged. Started with `--use-mock-keychain` (`MOCK_KEYCHAIN_SWITCH`), `createSecretStore`
 keeps secrets in the process's memory and never calls `safeStorage`.
 
+`store.get` suits a secret the user can get again by signing in: it answers `null` for whatever it
+cannot read and drops a file it cannot decrypt. A secret whose loss would cost data (an encrypted
+data file's key) is read with `store.read`: it answers `found`, `missing` or `unreadable`, keeps the
+file, and rejects with `SecretStoreUnavailableError` when the system offers no encryption. The store
+is the `vault` that `resolveDataKey` of `@handijitcom/data/node` takes.
+
 `context.showWindow()` brings the main window to the front from anywhere: a hidden app (Cmd+H on
 macOS: `app.show()`), a minimized or hidden window, another program in front (`app.focus({ steal:
 true })` on macOS), or no window at all (a new one opens). `startApp` calls it for a second launch

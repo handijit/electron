@@ -35,7 +35,12 @@ import type { CoreHandlersOptions } from "./main/register-core-handlers";
 import createSecretStore, {
   SecretStoreUnavailableError,
 } from "./main/secret-store";
-import type { SecretStore, SecretStoreOptions } from "./main/secret-store";
+import type {
+  SecretReading,
+  SecretStore,
+  SecretStoreOptions,
+  SecretVault,
+} from "./main/secret-store";
 import createSecureWindow, {
   ENFORCED_WEB_PREFERENCES,
 } from "./main/secure-window";
@@ -128,8 +133,10 @@ export type {
   SafeWebPreferences,
   SavedWindowState,
   SecondInstance,
+  SecretReading,
   SecretStore,
   SecretStoreOptions,
+  SecretVault,
   SecureWindowOptions,
   SessionGuardsOptions,
   SettingsStore,

@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-22
+
+### Added
+
+- `createSecretStore().read(name)`: reads a secret whose loss would cost data (an encrypted data
+  file's key). It answers `found`, `missing` or `unreadable`, never removes a file it cannot
+  decrypt (a denied keychain prompt), and rejects with `SecretStoreUnavailableError` when the
+  operating system offers no encryption. `get` and the type
+  `SecretStore` are unchanged; the store it makes is a `SecretVault`. Types `SecretReading`,
+  `SecretVault`.
+
 ## [2.1.1] - 2026-12-20
 
 ### Fixed

@@ -2,17 +2,23 @@ import { request } from "node:http";
 
 import { vi } from "vitest";
 
-import type { SecretStore } from "../../lib/main/secret-store";
+import type { SecretVault } from "../../lib/main/secret-store";
 
 /** A secret store kept in a Map; each method is a spy whose behaviour a test may replace. */
 const createFakeSecretStore = (
   initial: Record<string, string> = {}
-): SecretStore & { values: Map<string, string> } => {
+): SecretVault & { values: Map<string, string> } => {
   const values = new Map(Object.entries(initial));
   return {
     values,
     isAvailable: vi.fn(async () => true),
     get: vi.fn(async (name: string) => values.get(name) ?? null),
+    read: vi.fn(async (name: string) => {
+      const value = values.get(name);
+      return value === undefined
+        ? { status: "missing" as const }
+        : { status: "found" as const, value };
+    }),
     set: vi.fn(async (name: string, value: string) => {
       values.set(name, value);
     }),
