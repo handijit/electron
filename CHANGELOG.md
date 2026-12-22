@@ -7,6 +7,14 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-22
+
+### Fixed
+
+- A program started on a disk without any room ended without a word: Chromium cannot write its
+  single-instance lock there and answers as if another instance ran. The user is told that the disk is
+  full, that the records stand and what to do.
+
 ## [2.5.0] - 2026-12-22
 
 ### Added

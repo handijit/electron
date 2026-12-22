@@ -14,6 +14,7 @@ import captureUncaughtErrors from "./capture-uncaught-errors";
 import buildContentSecurityPolicy from "./content-security-policy";
 import type { ContentSecurityPolicyOptions } from "./content-security-policy";
 import { themePreferenceSchema } from "./core-contract";
+import { reportFullDisk } from "./disk-room";
 import createEmitter from "./ipc-emitter";
 import type { Emitter } from "./ipc-emitter";
 import registerHandlers from "./ipc-handlers";
@@ -229,6 +230,7 @@ const startApp = async <C extends Contract, L = never>({
     if (deepLink !== undefined) acceptLink(findDeepLink(argv, deepLink.scheme));
   });
   if (!hasLock) {
+    reportFullDisk();
     app.quit();
     return null;
   }

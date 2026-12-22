@@ -104,11 +104,14 @@ const Menu = {
   buildFromTemplate: vi.fn((template: unknown[]) => ({ template })),
 };
 
+const dialog = { showErrorBox: vi.fn<(title: string, text: string) => void>() };
+
 const paths: Record<string, string> = {};
 
 const app = Object.assign(new EventEmitter(), {
   isPackaged: false,
   getPath: vi.fn((name: string): string => paths[name] ?? `/tmp/${name}`),
+  getName: vi.fn(() => "Notlarım"),
   getVersion: vi.fn(() => "1.0.0"),
   commandLine: {
     hasSwitch: vi.fn<(name: string) => boolean>(() => false),
@@ -169,6 +172,7 @@ const session = { defaultSession: createSession() };
 const allContents: FakeWebContents[] = [];
 
 const fakeElectron = {
+  dialog,
   app,
   BrowserWindow: FakeBrowserWindow,
   Tray: FakeTray,
