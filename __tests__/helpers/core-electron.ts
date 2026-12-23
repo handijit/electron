@@ -104,6 +104,7 @@ class FakeTray extends EventEmitter {
 /** `Menu.buildFromTemplate` answers the template it was given, so a test reads the menu. */
 const Menu = {
   buildFromTemplate: vi.fn((template: unknown[]) => ({ template })),
+  setApplicationMenu: vi.fn<(menu: null) => void>(),
 };
 
 const dialog = { showErrorBox: vi.fn<(title: string, text: string) => void>() };

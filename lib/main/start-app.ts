@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 
-import { app, BrowserWindow, powerMonitor, session } from "electron";
+import { app, BrowserWindow, Menu, powerMonitor, session } from "electron";
 import { z } from "zod";
 
 import type { Contract, ThemePreference } from "../types";
@@ -252,6 +252,10 @@ const startApp = async <C extends Contract, L = never>({
     });
   }
 
+  // Windows and Linux would get Electron's own English menu bar (File, Edit, View) over the program;
+  // the page itself answers the editing shortcuts (copy, paste, undo, select all). macOS keeps the
+  // system's bar, whose menu is where those shortcuts live.
+  if (process.platform !== "darwin") Menu.setApplicationMenu(null);
   await app.whenReady();
 
   const contentSecurityPolicy = documentPreviews

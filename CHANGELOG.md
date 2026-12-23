@@ -7,6 +7,11 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Windows and Linux: the menu bar over the window (File, Edit, View…) is gone; the editing shortcuts keep working. macOS
+  keeps its menu bar.
+
 ## [2.6.1] - 2026-12-23
 
 ### Fixed

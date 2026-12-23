@@ -109,6 +109,16 @@ describe("startApp", () => {
     expect(app.commandLine.appendSwitch).toHaveBeenCalledWith("lang", "tr");
   });
 
+  test.each([
+    ["win32", 1],
+    ["linux", 1],
+    ["darwin", 0],
+  ])("on %s the system's menu bar is dropped %i times", async (name, times) => {
+    setPlatform(name);
+    await startApp(options());
+    expect(fakeElectron.Menu.setApplicationMenu).toHaveBeenCalledTimes(times);
+  });
+
   test("should quit and resolve null when another instance runs", async () => {
     app.requestSingleInstanceLock.mockReturnValue(false);
     await expect(startApp(options())).resolves.toBeNull();
