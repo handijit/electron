@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "electron",
@@ -177,5 +177,89 @@ describe("createSecureWindow", () => {
     const onLoadError = vi.fn();
     open({ onLoadError });
     await vi.waitFor(() => expect(onLoadError).toHaveBeenCalledWith(failure));
+  });
+});
+
+describe("the first showing of a window", () => {
+  const openHidden = (): FakeBrowserWindow => {
+    const window = open();
+    window.visible = false;
+    window.show.mockImplementation(() => {
+      window.visible = true;
+      window.emit("show");
+    });
+    return window;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("should show the window a second after the page loaded when its first frame is never announced", () => {
+    const window = openHidden();
+    window.webContents.emit("did-stop-loading");
+    vi.advanceTimersByTime(999);
+    expect(window.show).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(window.show).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(window.show).toHaveBeenCalledTimes(1);
+  });
+
+  test("should show the window after five seconds when the page never finishes loading", () => {
+    const window = openHidden();
+    vi.advanceTimersByTime(4_999);
+    expect(window.show).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(window.show).toHaveBeenCalledTimes(1);
+  });
+
+  test("should show the window once when the first frame comes late or twice", () => {
+    const late = openHidden();
+    vi.advanceTimersByTime(5_000);
+    late.emit("ready-to-show");
+    expect(late.show).toHaveBeenCalledTimes(1);
+
+    const twice = openHidden();
+    twice.emit("ready-to-show");
+    twice.emit("ready-to-show");
+    twice.webContents.emit("did-stop-loading");
+    vi.advanceTimersByTime(60_000);
+    expect(twice.show).toHaveBeenCalledTimes(1);
+  });
+
+  test("should leave a window the user minimized or hid as it is", () => {
+    const minimized = openHidden();
+    minimized.minimized = true;
+    const hidden = openHidden();
+    hidden.show();
+    hidden.visible = false;
+    vi.advanceTimersByTime(60_000);
+    expect(minimized.show).not.toHaveBeenCalled();
+    expect(hidden.show).toHaveBeenCalledTimes(1);
+  });
+
+  test("should bring a window already on screen, like a maximized one, to the front once", () => {
+    const window = openHidden();
+    window.visible = true;
+    window.emit("show");
+    window.emit("ready-to-show");
+    expect(window.show).toHaveBeenCalledTimes(1);
+  });
+
+  test("should not touch a window that was closed or destroyed", () => {
+    const closed = openHidden();
+    closed.webContents.emit("did-stop-loading");
+    closed.close();
+    closed.emit("ready-to-show");
+    // Destroyed without its `closed` event.
+    const destroyed = openHidden();
+    destroyed.isClosed = true;
+    vi.advanceTimersByTime(60_000);
+    expect(closed.show).not.toHaveBeenCalled();
+    expect(destroyed.show).not.toHaveBeenCalled();
   });
 });

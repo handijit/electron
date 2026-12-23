@@ -79,20 +79,61 @@ const assertSafeWebPreferences = (webPreferences: object): void => {
   }
 };
 
+/** How long the first frame may take once the page has loaded (or failed to). */
+const FIRST_FRAME_GRACE_MS = 1_000;
+/** The longest a new window stays hidden, whatever the page does; then its background colour shows. */
+const LONGEST_HIDDEN_MS = 5_000;
+
 /**
- * Creates a window that can only show this app: sandboxed, context-isolated, without Node,
- * unable to open windows or to navigate away. Allowed `https://` links open in the system
- * browser. The window is shown when its first frame is ready, so it never flashes white.
+ * Shows a new window once: on its first frame, so it never flashes white, and without that event (the system
+ * may never draw a hidden window's frame) shortly after the page loaded, or at the latest limit. A window the
+ * user minimized or hid meanwhile stays that way. `onRevealed` runs once in every case but a closed window.
  */
-const createSecureWindow = ({
-  preload,
-  policy,
-  webPreferences = {},
-  path = "/",
-  themeBackground,
-  onLoadError,
-  ...windowOptions
-}: SecureWindowOptions): BrowserWindow => {
+const revealOnce = (window: BrowserWindow, onRevealed?: () => void): void => {
+  let isRevealed = false;
+  let wasShown = false;
+  let grace: NodeJS.Timeout | undefined;
+  const reveal = (): void => {
+    if (isRevealed) return;
+    isRevealed = true;
+    clearTimeout(grace);
+    clearTimeout(limit);
+    if (window.isDestroyed()) return;
+    const isPutAway = window.isMinimized() || (wasShown && !window.isVisible());
+    if (!isPutAway) window.show();
+    onRevealed?.();
+  };
+  const limit = setTimeout(reveal, LONGEST_HIDDEN_MS);
+  window.once("ready-to-show", reveal);
+  window.once("show", () => {
+    wasShown = true;
+  });
+  window.webContents.once("did-stop-loading", () => {
+    if (!isRevealed) grace = setTimeout(reveal, FIRST_FRAME_GRACE_MS);
+  });
+  window.once("closed", () => {
+    isRevealed = true;
+    clearTimeout(grace);
+    clearTimeout(limit);
+  });
+};
+
+/**
+ * `createSecureWindow` with a word when the window has been shown: the `show` event alone may never come
+ * (macOS sends it only when the window's visibility on the display changes).
+ */
+const openSecureWindow = (
+  {
+    preload,
+    policy,
+    webPreferences = {},
+    path = "/",
+    themeBackground,
+    onLoadError,
+    ...windowOptions
+  }: SecureWindowOptions,
+  onRevealed?: () => void
+): BrowserWindow => {
   assertSafeWebPreferences(webPreferences);
 
   // The base is either the dev server (unpackaged only, see the policy) or the app's bundle.
@@ -142,7 +183,7 @@ const createSecureWindow = ({
     window.once("closed", () => nativeTheme.removeListener("updated", repaint));
   }
 
-  window.once("ready-to-show", () => window.show());
+  revealOnce(window, onRevealed);
 
   const loading = window.loadURL(url);
   if (onLoadError !== undefined) loading.catch(onLoadError);
@@ -150,6 +191,15 @@ const createSecureWindow = ({
   return window;
 };
 
+/**
+ * Creates a window that can only show this app: sandboxed, context-isolated, without Node,
+ * unable to open windows or to navigate away. Allowed `https://` links open in the system
+ * browser. The window is shown when its first frame is ready, so it never flashes white; should
+ * that event never come, a second after the page has loaded and after five seconds at the latest.
+ */
+const createSecureWindow = (options: SecureWindowOptions): BrowserWindow =>
+  openSecureWindow(options);
+
 export type { SafeWebPreferences, SecureWindowOptions };
-export { ENFORCED_WEB_PREFERENCES };
+export { ENFORCED_WEB_PREFERENCES, openSecureWindow };
 export default createSecureWindow;

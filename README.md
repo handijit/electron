@@ -121,7 +121,8 @@ The secret store (and the session's restore, which reads it) belongs in `afterWi
 `beforeWindow`: on macOS a build the keychain does not know yet asks the user for its item, and an
 awaited prompt before the window leaves the user with nothing on screen. `afterWindow` is not
 awaited by `startApp`; the window shows the program's own waiting state meanwhile, and a failure
-is logged. Started with `--use-mock-keychain` (`MOCK_KEYCHAIN_SWITCH`), `createSecretStore`
+is logged. The window shows itself on its first frame, or, should the system never announce one, a
+second after the page has loaded and after five seconds at the latest. Started with `--use-mock-keychain` (`MOCK_KEYCHAIN_SWITCH`), `createSecretStore`
 keeps secrets in the process's memory and never calls `safeStorage`.
 
 `store.get` suits a secret the user can get again by signing in: it answers `null` for whatever it

@@ -7,6 +7,17 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-23
+
+### Fixed
+
+- A window whose first frame the system never announced (`ready-to-show`) stayed hidden for good, and the
+  program's `afterWindow` work with it. It is now shown a second after its page has loaded, and after five
+  seconds at the latest: once, and never a window the user closed, minimized or hid meanwhile.
+- `afterWindow` no longer depends on the `show` event alone.
+- macOS: a click on the Dock with nothing on screen brings a hidden or minimized main window back, and no
+  longer opens a window before `beforeWindow` has finished.
+
 ## [2.6.0] - 2026-12-23
 
 ### Added

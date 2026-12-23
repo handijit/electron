@@ -11,6 +11,8 @@ const createWebContents = (url = "app://bundle/") => {
   const contents = Object.assign(new EventEmitter(), {
     url,
     destroyed: false,
+    loading: false,
+    isLoading: vi.fn((): boolean => contents.loading),
     getURL: vi.fn((): string => contents.url),
     isDestroyed: vi.fn((): boolean => contents.destroyed),
     send: vi.fn(),

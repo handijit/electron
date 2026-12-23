@@ -22,7 +22,7 @@ import type { Handlers } from "./ipc-handlers";
 import createLogger from "./logger";
 import type { Logger, LoggerOptions } from "./logger";
 import registerCoreHandlers from "./register-core-handlers";
-import createSecureWindow from "./secure-window";
+import { openSecureWindow } from "./secure-window";
 import type { SecureWindowOptions } from "./secure-window";
 import createSerialPortAccess from "./serial-port";
 import type { SerialPortAccess } from "./serial-port";
@@ -155,6 +155,9 @@ const createThemeFileStore = async (): Promise<ThemePreferenceStore> => {
 
 /** The language every Han Dijit program runs in (1.13). */
 const APP_LOCALE = "tr-TR";
+
+/** How long `afterWindow` waits for the `show` event of a window that was told to show. */
+const SHOW_EVENT_GRACE_MS = 1_000;
 
 const registerScheme = (scheme: string): void => {
   const script = process.argv[1];
@@ -297,14 +300,17 @@ const startApp = async <C extends Contract, L = never>({
 
   let mainWindow: BrowserWindow | null = null;
   let windowState: Awaited<ReturnType<typeof createWindowState>> | undefined;
-  const openWindow = (): BrowserWindow => {
-    const window = createSecureWindow({
-      ...windowOptions,
-      ...windowState?.bounds(),
-      policy,
-      onLoadError: (error) =>
-        logger.error("The window failed to load", { error }),
-    });
+  const openWindow = (onRevealed?: () => void): BrowserWindow => {
+    const window = openSecureWindow(
+      {
+        ...windowOptions,
+        ...windowState?.bounds(),
+        policy,
+        onLoadError: (error) =>
+          logger.error("The window failed to load", { error }),
+      },
+      onRevealed
+    );
     windowState?.track(window);
     window.once("closed", () => {
       if (mainWindow === window) mainWindow = null;
@@ -350,7 +356,18 @@ const startApp = async <C extends Contract, L = never>({
     if (process.platform !== "darwin") app.quit();
   });
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) openWindow();
+    // Before the first window the start itself opens it, after `beforeWindow`.
+    if (context === null) return;
+    // A click on the Dock with nothing on screen brings the main window back, however it left.
+    if (BrowserWindow.getAllWindows().some((window) => window.isVisible()))
+      return;
+    if (mainWindow === null) openWindow();
+    else if (mainWindow.isMinimized()) mainWindow.restore();
+    // A page still loading shows itself in a moment, painted (`revealOnce`).
+    else if (!mainWindow.webContents.isLoading()) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
   });
   let isFlushed = false;
   let flushing: Promise<void> | undefined;
@@ -381,8 +398,8 @@ const startApp = async <C extends Contract, L = never>({
       ...windowStateOptions,
     });
   }
-  const window = openWindow();
-  if (afterWindow !== undefined) {
+  if (afterWindow === undefined) openWindow();
+  else {
     let hasRun = false;
     const runAfterWindow = (): void => {
       if (hasRun) return;
@@ -393,6 +410,10 @@ const startApp = async <C extends Contract, L = never>({
           logger.error("The work after the window failed", { error });
         });
     };
+    // Shown, but the `show` event may never come: the work then follows a moment later.
+    const window = openWindow(
+      () => void setTimeout(runAfterWindow, SHOW_EVENT_GRACE_MS)
+    );
     // The window shows itself on its first frame; one closed before it never shows.
     if (window.isVisible()) runAfterWindow();
     else {

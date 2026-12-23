@@ -337,23 +337,74 @@ describe("startApp", () => {
     );
   });
 
-  test("should reopen a window on macOS activate only when none is open", async () => {
-    await startApp(options());
-    app.emit("activate");
-    expect(FakeBrowserWindow.instances).toHaveLength(1);
+  test("should run afterWindow once when neither the first frame nor the show event comes", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const instances = FakeBrowserWindow.instances as FakeBrowserWindow[] & {
+      push: (...windows: FakeBrowserWindow[]) => number;
+    };
+    instances.push = (...windows) => {
+      for (const window of windows) window.visible = false;
+      return Array.prototype.push.apply(instances, windows);
+    };
+    const afterWindow = vi.fn();
+    try {
+      await startApp(options({ afterWindow }));
+      const [window] = instances as [FakeBrowserWindow];
+      vi.advanceTimersByTime(5_000);
+      expect(window.show).toHaveBeenCalledTimes(1);
+      await nextTurn();
+      expect(afterWindow).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1_000);
+      await nextTurn();
+      expect(afterWindow).toHaveBeenCalledTimes(1);
+      window.emit("ready-to-show");
+      window.emit("show");
+      vi.advanceTimersByTime(60_000);
+      await nextTurn();
+      expect(window.show).toHaveBeenCalledTimes(1);
+      expect(afterWindow).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (instances as { push?: unknown }).push;
+      vi.useRealTimers();
+    }
+  });
 
-    FakeBrowserWindow.getAllWindows.mockReturnValueOnce([]);
+  test("should bring the main window back on macOS activate when nothing is on screen", async () => {
+    await startApp(options());
+    const [window] = FakeBrowserWindow.instances as [FakeBrowserWindow];
+    app.emit("activate");
+    expect(window.show).not.toHaveBeenCalled();
+
+    window.visible = false;
+    window.webContents.loading = true;
+    app.emit("activate");
+    expect(window.show).not.toHaveBeenCalled();
+    window.webContents.loading = false;
+    app.emit("activate");
+    expect(window.show).toHaveBeenCalledTimes(1);
+    expect(window.focus).toHaveBeenCalledTimes(1);
+
+    window.minimized = true;
+    app.emit("activate");
+    expect(window.restore).toHaveBeenCalledTimes(1);
+    expect(window.show).toHaveBeenCalledTimes(1);
+
+    window.close();
     app.emit("activate");
     expect(FakeBrowserWindow.instances).toHaveLength(2);
   });
 
+  test("should leave the first window to the start when the Dock is clicked during beforeWindow", async () => {
+    await startApp(options({ beforeWindow: () => void app.emit("activate") }));
+    expect(FakeBrowserWindow.instances).toHaveLength(1);
+  });
+
   test("should keep the newer window as the main one when an older one closes", async () => {
-    const context = await startApp(options());
-    const [first] = FakeBrowserWindow.instances as [FakeBrowserWindow];
-    FakeBrowserWindow.getAllWindows.mockReturnValueOnce([]);
-    app.emit("activate");
-    const second = FakeBrowserWindow.instances[1];
-    first.close();
+    const context = await startApp(
+      options({ beforeWindow: ({ showWindow }) => void showWindow() })
+    );
+    const [first, second] = FakeBrowserWindow.instances;
+    first?.close();
     expect(context?.getWindow()).toBe(second);
   });
 
