@@ -13,9 +13,26 @@ import {
 } from "../release-plan";
 import type { Checksums } from "../release-plan";
 import { BUILD_TARGET_VARIABLE } from "../target";
+import { FinalError, measureOnHost, persist } from "./host";
 import { fail, runOrFail } from "./system";
 import type { System } from "./system";
-import { verifyOnce } from "./verify-stamp";
+import { verifiedState, verifyOnce } from "./verify-stamp";
+
+/** What a finished build leaves beside its files, for a release cut while it uploads. */
+type Built = {
+  readonly version: string;
+  /** The verified content it was built from (`verifiedState`). */
+  readonly key: string;
+  readonly checksums: Checksums;
+};
+
+const readBuilt = (system: System, path: string): Built | undefined => {
+  try {
+    return JSON.parse(system.readText(path)) as Built;
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * The local release of a program on the owner's Mac (ELECTRON_APP sections 11, 12, 18;
@@ -37,6 +54,9 @@ import { verifyOnce } from "./verify-stamp";
  *   5. upload to /opt/downloads/<slug>/ over ssh: artifacts to temporary names, renamed, checked
  *      from outside; the channel files wait in `.channel/<version>/`; a published file is never
  *      overwritten
+ *      The upload waits a dropped connection out, and a release cut there goes on where it was
+ *      (2.8): run again on the same content it takes the signed files of `dist` as they are, and
+ *      leaves what the host already holds byte for byte
  *   6. one DRAFT release record per platform at Han Dijit (X-Release-Token); publishing stays a
  *      panel action (the panel refreshes the program page's cache, the API does not), and
  *      `handijit-desktop publish-channel` then lets the installed programs see the version
@@ -153,156 +173,190 @@ const release = async (
     );
   verifyOnce(system, { reuse: !forceVerify });
 
-  // --- 2. Build ---
-  step("Build (electron-vite, production target)");
-  runOrFail(system, "npx", ["electron-vite", "build"], { env: targetEnv });
-  step("Dependencies of the built main side");
-  runOrFail(system, "npx", ["handijit-desktop", "check-deps"]);
-  step("Package: macOS arm64 + x64, Windows x64 (NSIS)");
-  system.remove(dist);
-  runOrFail(
-    system,
-    "npx",
-    [
-      "electron-builder",
-      "--config",
-      "electron-builder.config.mjs",
-      "--mac",
-      "--win",
-      "--publish",
-      "never",
-    ],
-    {
-      env: {
-        ...targetEnv,
-        ...(isMacSigned ? { CSC_NAME: identity } : {}),
-        CSC_IDENTITY_AUTO_DISCOVERY: isMacSigned ? "true" : "false",
-      },
-    }
-  );
   const { artifacts, channelFiles } = releaseFiles(slug, version, channel);
-  const missing = [...artifacts, ...channelFiles].filter(
-    (file) => !system.exists(join(dist, file))
-  );
-  if (missing.length > 0)
-    fail(`electron-builder did not produce: ${missing.join(", ")}`);
-
-  // --- 3. macOS dmgs, signatures, fuses; Windows update settings ---
-  const appBundles = system
-    .list(dist)
-    .filter((entry) => entry.startsWith("mac"))
-    .map((entry) => join(dist, entry, `${productName}.app`))
-    .filter((path) => system.exists(path));
-  if (appBundles.length !== 2)
-    fail(`expected two macOS apps (arm64, x64), found ${appBundles.length}`);
-  const dmgs = artifacts
-    .filter((file) => file.endsWith(".dmg"))
-    .map((file) => join(dist, file));
-  if (isMacSigned) {
-    step("macOS: sign, notarize and staple the dmgs");
-    for (const dmg of dmgs) {
-      runOrFail(system, "codesign", ["--sign", identity, "--timestamp", dmg]);
-      runOrFail(system, "xcrun", [
-        "notarytool",
-        "submit",
-        dmg,
-        "--key",
-        env["APPLE_API_KEY"] as string,
-        "--key-id",
-        env["APPLE_API_KEY_ID"] as string,
-        "--issuer",
-        env["APPLE_API_ISSUER"] as string,
-        "--wait",
-      ]);
-      runOrFail(system, "xcrun", ["stapler", "staple", dmg]);
+  const measured = async (): Promise<Record<string, Checksums[string]>> => {
+    const all: Record<string, Checksums[string]> = {};
+    for (const file of artifacts) {
+      const path = join(dist, file);
+      all[file] = {
+        sha512: await system.sha512(path),
+        size: system.size(path),
+      };
     }
-  }
-  step("macOS: verify signatures");
-  for (const app of appBundles) {
+    return all;
+  };
+  const builtPath = join(dist, "release-built.json");
+  const contentKey = verifiedState(system)?.key;
+  /** The signed files of a release cut while uploading, when nothing changed since. */
+  const isBuiltBefore = async (): Promise<boolean> => {
+    const built = readBuilt(system, builtPath);
+    if (
+      dryRun ||
+      forceVerify ||
+      contentKey === undefined ||
+      built?.version !== version ||
+      built.key !== contentKey ||
+      [...artifacts, ...channelFiles].some(
+        (file) => !system.exists(join(dist, file))
+      )
+    )
+      return false;
+    const now = await measured();
+    return artifacts.every(
+      (file) =>
+        now[file]?.sha512 === built.checksums[file]?.sha512 &&
+        now[file]?.size === built.checksums[file]?.size
+    );
+  };
+
+  if (await isBuiltBefore()) {
+    step(
+      "Build: the signed files of the release that was cut are taken as they are"
+    );
+  } else {
+    // --- 2. Build ---
+    step("Build (electron-vite, production target)");
+    runOrFail(system, "npx", ["electron-vite", "build"], { env: targetEnv });
+    step("Dependencies of the built main side");
+    runOrFail(system, "npx", ["handijit-desktop", "check-deps"]);
+    step("Package: macOS arm64 + x64, Windows x64 (NSIS)");
+    system.remove(dist);
     runOrFail(
       system,
-      "codesign",
-      ["--verify", "--deep", "--strict", "--verbose=2", app],
+      "npx",
+      [
+        "electron-builder",
+        "--config",
+        "electron-builder.config.mjs",
+        "--mac",
+        "--win",
+        "--publish",
+        "never",
+      ],
       {
-        quiet: true,
+        env: {
+          ...targetEnv,
+          ...(isMacSigned ? { CSC_NAME: identity } : {}),
+          CSC_IDENTITY_AUTO_DISCOVERY: isMacSigned ? "true" : "false",
+        },
       }
     );
-    if (isMacSigned) {
-      runOrFail(system, "spctl", [
-        "--assess",
-        "--type",
-        "execute",
-        "--verbose",
-        app,
-      ]);
-      runOrFail(system, "xcrun", ["stapler", "validate", app]);
-    }
-    note(
-      `${app.slice(dist.length + 1)}: ${isMacSigned ? "signed, notarized, stapled" : "ad-hoc signature valid"}`
+    const missing = [...artifacts, ...channelFiles].filter(
+      (file) => !system.exists(join(dist, file))
     );
-  }
-  if (isMacSigned)
-    for (const dmg of dmgs) {
-      runOrFail(system, "spctl", [
-        "--assess",
-        "--type",
-        "open",
-        "--context",
-        "context:primary-signature",
-        "--verbose",
-        dmg,
-      ]);
-      runOrFail(system, "xcrun", ["stapler", "validate", dmg]);
+    if (missing.length > 0)
+      fail(`electron-builder did not produce: ${missing.join(", ")}`);
+
+    // --- 3. macOS dmgs, signatures, fuses; Windows update settings ---
+    const appBundles = system
+      .list(dist)
+      .filter((entry) => entry.startsWith("mac"))
+      .map((entry) => join(dist, entry, `${productName}.app`))
+      .filter((path) => system.exists(path));
+    if (appBundles.length !== 2)
+      fail(`expected two macOS apps (arm64, x64), found ${appBundles.length}`);
+    const dmgs = artifacts
+      .filter((file) => file.endsWith(".dmg"))
+      .map((file) => join(dist, file));
+    if (isMacSigned) {
+      step("macOS: sign, notarize and staple the dmgs");
+      for (const dmg of dmgs) {
+        runOrFail(system, "codesign", ["--sign", identity, "--timestamp", dmg]);
+        runOrFail(system, "xcrun", [
+          "notarytool",
+          "submit",
+          dmg,
+          "--key",
+          env["APPLE_API_KEY"] as string,
+          "--key-id",
+          env["APPLE_API_KEY_ID"] as string,
+          "--issuer",
+          env["APPLE_API_ISSUER"] as string,
+          "--wait",
+        ]);
+        runOrFail(system, "xcrun", ["stapler", "staple", dmg]);
+      }
     }
+    step("macOS: verify signatures");
+    for (const app of appBundles) {
+      runOrFail(
+        system,
+        "codesign",
+        ["--verify", "--deep", "--strict", "--verbose=2", app],
+        {
+          quiet: true,
+        }
+      );
+      if (isMacSigned) {
+        runOrFail(system, "spctl", [
+          "--assess",
+          "--type",
+          "execute",
+          "--verbose",
+          app,
+        ]);
+        runOrFail(system, "xcrun", ["stapler", "validate", app]);
+      }
+      note(
+        `${app.slice(dist.length + 1)}: ${isMacSigned ? "signed, notarized, stapled" : "ad-hoc signature valid"}`
+      );
+    }
+    if (isMacSigned)
+      for (const dmg of dmgs) {
+        runOrFail(system, "spctl", [
+          "--assess",
+          "--type",
+          "open",
+          "--context",
+          "context:primary-signature",
+          "--verbose",
+          dmg,
+        ]);
+        runOrFail(system, "xcrun", ["stapler", "validate", dmg]);
+      }
 
-  step("Fuses (read back from the packaged programs)");
-  checkFuses(system, [
-    ...appBundles,
-    join(dist, "win-unpacked", `${productName}.exe`),
-  ]);
+    step("Fuses (read back from the packaged programs)");
+    checkFuses(system, [
+      ...appBundles,
+      join(dist, "win-unpacked", `${productName}.exe`),
+    ]);
 
-  step("Smoke test of the packaged program (this Mac's architecture)");
-  const hostApp = join(
-    dist,
-    system.arch === "arm64" ? "mac-arm64" : "mac",
-    `${productName}.app`
-  );
-  runOrFail(system, "npx", [
-    "handijit-desktop",
-    "smoke",
-    "--app",
-    join(hostApp, "Contents", "MacOS", productName),
-    // The production target: no license is activated on the smoke test's fresh data folder.
-    "--activation",
-  ]);
+    step("Smoke test of the packaged program (this Mac's architecture)");
+    const hostApp = join(
+      dist,
+      system.arch === "arm64" ? "mac-arm64" : "mac",
+      `${productName}.app`
+    );
+    runOrFail(system, "npx", [
+      "handijit-desktop",
+      "smoke",
+      "--app",
+      join(hostApp, "Contents", "MacOS", productName),
+      // The production target: no license is activated on the smoke test's fresh data folder.
+      "--activation",
+    ]);
 
-  step("Windows: update settings of the unsigned build");
-  const winUpdate = system.readText(
-    join(dist, "win-unpacked", "resources", "app-update.yml")
-  );
-  // An unsigned program must not name a publisher, or it would refuse its own updates.
-  if (winUpdate.includes("publisherName"))
-    fail("app-update.yml names a publisher in an unsigned build");
-  if (!winUpdate.includes(urls.feedUrl))
-    fail(`app-update.yml does not point at ${urls.feedUrl}`);
-  note(`feed ${urls.feedUrl}, no publisher check`);
+    step("Windows: update settings of the unsigned build");
+    const winUpdate = system.readText(
+      join(dist, "win-unpacked", "resources", "app-update.yml")
+    );
+    // An unsigned program must not name a publisher, or it would refuse its own updates.
+    if (winUpdate.includes("publisherName"))
+      fail("app-update.yml names a publisher in an unsigned build");
+    if (!winUpdate.includes(urls.feedUrl))
+      fail(`app-update.yml does not point at ${urls.feedUrl}`);
+    note(`feed ${urls.feedUrl}, no publisher check`);
+  }
 
   // --- 4. Checksums ---
   step("Checksums (SHA-512, base64) and channel files");
-  const checksums: Record<string, { sha512: string; size: number }> = {};
-  for (const file of artifacts) {
-    const path = join(dist, file);
-    checksums[file] = {
-      sha512: await system.sha512(path),
-      size: system.size(path),
-    };
-  }
+  const checksums = await measured();
   const parsed = channelFiles.map((file) =>
     parseChannelFile(system.readText(join(dist, file)))
   );
   if (parsed.some((file) => file.version !== version))
     fail("A channel file names another version.");
-  const mismatches = crossCheckChannelFiles(parsed, checksums as Checksums);
+  const mismatches = crossCheckChannelFiles(parsed, checksums);
   if (mismatches.length > 0) fail(mismatches.join("\n  "));
   for (const file of artifacts) note(`${file}  ${checksums[file]?.size} B`);
   const records = releaseRecords({
@@ -314,30 +368,58 @@ const release = async (
     checksums,
   });
 
+  if (!dryRun && contentKey !== undefined)
+    system.writeText(
+      builtPath,
+      `${JSON.stringify({ version, key: contentKey, checksums } satisfies Built)}\n`
+    );
+
   // --- 5. Upload ---
   step("Upload plan");
   const existing = dryRun
     ? []
-    : ssh(
-        `mkdir -p ${urls.remoteDir}/.channel/${version} && ls -1A ${urls.remoteDir}`,
-        true
-      )
-        .stdout.split("\n")
+    : (
+        await persist(system, "the download host", () =>
+          ssh(
+            `mkdir -p ${urls.remoteDir}/.channel/${version} && ls -1A ${urls.remoteDir}`,
+            true
+          )
+        )
+      ).stdout
+        .split("\n")
         .filter(Boolean);
+  const isOnHost = (file: string): boolean => {
+    const there = measureOnHost(
+      (command) => ssh(command, true).stdout,
+      urls.remoteDir,
+      file
+    );
+    const own = checksums[file];
+    return there.sha512 === own?.sha512 && there.size === own.size;
+  };
+  const uploaded = new Set<string>();
+  for (const file of artifacts)
+    if (
+      existing.includes(file) &&
+      (await persist(system, file, () => isOnHost(file)))
+    )
+      uploaded.add(file);
   const plan = planUpload({
     version,
     artifacts,
     channelFiles,
     remoteDir: urls.remoteDir,
     publicUrl: urls.feedUrl,
-    existing,
+    existing: existing.filter((file) => !uploaded.has(file)),
   });
   if (!plan.ok) fail(plan.errors.join("\n  "));
   const steps = (plan as Extract<typeof plan, { ok: true }>).steps;
   for (const item of steps)
     note(
       item.kind === "upload"
-        ? `upload  ${item.file} -> ${item.remote}`
+        ? uploaded.has(item.file)
+          ? `there   ${item.remote} (the same file)`
+          : `upload  ${item.file} -> ${item.remote}`
         : `check   ${item.url}`
     );
 
@@ -357,29 +439,49 @@ const release = async (
 
   for (const item of steps) {
     if (item.kind === "upload") {
-      runOrFail(system, "scp", [
-        "-o",
-        "BatchMode=yes",
-        "-q",
-        join(dist, item.file),
-        `${sshHost}:${item.temp}`,
-      ]);
-      // A waiting channel file may be sent again; an artifact never lands on another.
-      ssh(
-        channelFiles.includes(item.file)
-          ? `mv -f '${item.temp}' '${item.remote}'`
-          : `mv -n '${item.temp}' '${item.remote}' && test ! -e '${item.temp}'`
-      );
+      if (uploaded.has(item.file)) continue;
+      const isWaiting = channelFiles.includes(item.file);
+      await persist(system, `upload of ${item.file}`, (attempt) => {
+        // The connection may have dropped after the rename: the file is then in place.
+        if (
+          attempt > 0 &&
+          !isWaiting &&
+          ssh(
+            `test -e '${item.remote}' && echo there || true`,
+            true
+          ).stdout.trim() === "there"
+        ) {
+          if (isOnHost(item.file)) return;
+          throw new FinalError(
+            `${item.remote} is another file: not overwritten`
+          );
+        }
+        runOrFail(system, "scp", [
+          "-o",
+          "BatchMode=yes",
+          "-q",
+          join(dist, item.file),
+          `${sshHost}:${item.temp}`,
+        ]);
+        // A waiting channel file may be sent again; an artifact never lands on another.
+        ssh(
+          isWaiting
+            ? `mv -f '${item.temp}' '${item.remote}'`
+            : `mv -n '${item.temp}' '${item.remote}' && test ! -e '${item.temp}'`
+        );
+      });
       note(`uploaded ${item.remote}`);
       continue;
     }
-    const head = runOrFail(
-      system,
-      "curl",
-      ["-sSIL", "--fail", "-H", "Cache-Control: no-cache", item.url],
-      {
-        quiet: true,
-      }
+    const head = (
+      await persist(system, `check of ${item.url}`, () =>
+        runOrFail(
+          system,
+          "curl",
+          ["-sSIL", "--fail", "-H", "Cache-Control: no-cache", item.url],
+          { quiet: true }
+        )
+      )
     ).stdout;
     const length = /content-length:\s*(\d+)/i.exec(
       head
@@ -387,7 +489,7 @@ const release = async (
         .filter(Boolean)
         .at(-1) ?? ""
     )?.[1];
-    const expected = (checksums[item.file] as { size: number }).size;
+    const expected = (checksums[item.file] as Checksums[string]).size;
     if (length !== undefined && Number(length) !== expected)
       fail(
         `${item.url} answers ${length} bytes, expected ${expected}: stopped before the next step`
@@ -400,11 +502,17 @@ const release = async (
   // --- 6. Draft release records ---
   step("Draft release records at Han Dijit");
   for (const record of records) {
-    const response = await system.fetch(urls.releaseApi, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Release-Token": token },
-      body: JSON.stringify(record),
-    });
+    // A record the endpoint took before the answer was lost answers 409 the next time.
+    const response = await persist(system, "the release record", () =>
+      system.fetch(urls.releaseApi, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Release-Token": token,
+        },
+        body: JSON.stringify(record),
+      })
+    );
     if (response.status === 201)
       note(`${record.os}/${record.arch}: draft created`);
     else if (response.status === 409)

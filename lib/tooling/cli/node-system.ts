@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 
 import type { DevtoolsSend, System } from "./system";
 
@@ -122,6 +122,19 @@ const createNodeSystem = (cwd: string): System => {
     exists: (path) => existsSync(path),
     list: (directory) => readdirSync(directory),
     size: (path) => statSync(path).size,
+    hashFiles: (directory) =>
+      existsSync(directory)
+        ? Object.fromEntries(
+            readdirSync(directory, { recursive: true, withFileTypes: true })
+              .filter((entry) => entry.isFile())
+              .map((entry) => join(entry.parentPath, entry.name))
+              .toSorted()
+              .map((path) => [
+                relative(directory, path).split(sep).join("/"),
+                createHash("sha256").update(readFileSync(path)).digest("hex"),
+              ])
+          )
+        : {},
     sha512: (path) =>
       new Promise((done, reject) => {
         const hash = createHash("sha512");

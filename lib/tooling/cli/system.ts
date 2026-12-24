@@ -54,6 +54,8 @@ type System = {
   readonly exists: (path: string) => boolean;
   readonly list: (directory: string) => string[];
   readonly size: (path: string) => number;
+  /** Every file under a folder by its path from it, with its SHA-256; none for a missing folder. */
+  readonly hashFiles: (directory: string) => Readonly<Record<string, string>>;
   /** The file's SHA-512 in base64 (electron-builder's channel file form). */
   readonly sha512: (path: string) => Promise<string>;
   /** A new empty folder under the system's temporary folder. */

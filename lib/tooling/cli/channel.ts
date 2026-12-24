@@ -13,6 +13,7 @@ import {
   stagedChannelFile,
 } from "../release-plan";
 import type { ChannelFile, ChannelFileEntry, Checksums } from "../release-plan";
+import { measureOnHost } from "./host";
 import { fail, runOrFail } from "./system";
 import type { System } from "./system";
 
@@ -38,13 +39,7 @@ const openChannel = (system: System, asked: string | undefined) => {
   /** The version's files on the host as they are now: their size and SHA-512. */
   const measure = (files: readonly string[]): Checksums =>
     Object.fromEntries(
-      files.map((file) => {
-        const path = `'${remoteDir}/${file}'`;
-        const [size, sha512] = ssh(
-          `test -f ${path} && stat -c %s ${path} && openssl dgst -sha512 -binary ${path} | openssl base64 -A`
-        ).split("\n") as [string, string];
-        return [file, { size: Number(size), sha512: sha512.trim() }];
-      })
+      files.map((file) => [file, measureOnHost(ssh, remoteDir, file)])
     );
 
   /** The version a channel file names on the host; none before the first release. */

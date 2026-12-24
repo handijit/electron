@@ -146,6 +146,18 @@ describe("verifyOnce", () => {
     }
   });
 
+  test("should run a verify of another shape as it is written, whatever --touches says", () => {
+    const other = setup();
+    verifyOnce(other.system, { reuse: true, touches: ["a"] });
+    expect(other.verifies()).toBe(1);
+    expect(other.logs).toContain(
+      "  ! --touches is not taken: the whole verify runs"
+    );
+    const bare = setup({ files: { "/p/package.json": '{"name":"x"}' } });
+    verifyOnce(bare.system, { reuse: true });
+    expect(bare.verifies()).toBe(1);
+  });
+
   test("should run but never stamp or trust a dirty tree", () => {
     const clean = setup();
     verifyOnce(clean.system, { reuse: false });

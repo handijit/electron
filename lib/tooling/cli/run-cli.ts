@@ -22,9 +22,14 @@ const USAGE = `usage: handijit-desktop <command>
                                   version raised and dated, committed, verified, pushed and
                                   released as drafts; publishing stays in the panel (--dry-run:
                                   each program's dry run, then the tree put back)
-  verify [--force]                npm run verify once per content: a pass on a clean tree is
+  verify [--force] [--touches <test> …]
+                                  npm run verify once per content: a pass on a clean tree is
                                   stamped in this computer's cache and the same content is not
-                                  verified again (--force runs it anyway); an ssh origin gets
+                                  verified again (--force runs it anyway); of the e2e tests only
+                                  those run that did not pass on what they read. --touches names
+                                  the tests a fix of the screens touches (file or title), the
+                                  others keep their pass; not taken when more than drawing
+                                  changed. An ssh origin gets
                                   keepalives so the push survives a long verify (the pre-push
                                   hook's command)
   smoke [--app <executable>] [--activation]
@@ -90,6 +95,9 @@ const runCli = async (
         verifyOnce(system, {
           reuse: !args.includes("--force"),
           forceFlag: "--force",
+          touches: args.flatMap((arg, index) =>
+            arg === "--touches" ? [args[index + 1] ?? ""].filter(Boolean) : []
+          ),
         });
         return 0;
       case "smoke": {

@@ -79,6 +79,12 @@ describe("createNodeSystem", () => {
       "3a81oZNherrMQXNJriBBMRLm+k6JqX6iCp7u5ktV05ohkpkqJ0/BqDa6PCOj/uu9RU1EI2Q86A4qmslPpUyknw=="
     );
     await expect(system.sha512(join(folder, "none"))).rejects.toThrow();
+    system.writeText(join(folder, "tree", "b", "c.txt"), "abc");
+    expect(system.hashFiles(join(folder, "tree"))).toEqual({
+      "b/c.txt":
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    });
+    expect(system.hashFiles(join(folder, "none"))).toEqual({});
     // A bundle's links stay links in its copy (a macOS framework's Versions/Current).
     symlinkSync("a.txt", join(folder, "link"));
     system.copy(folder, join(folder, "..", `${basename(folder)}-copy`));

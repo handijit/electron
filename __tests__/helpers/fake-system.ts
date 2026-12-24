@@ -62,12 +62,27 @@ const fakeSystem = (options: FakeSystemOptions = {}) => {
     writeText: (path, text) => void files.set(path, text),
     exists: (path) =>
       files.has(path) ||
-      Object.keys(options.dirs ?? {}).some((dir) => dir === path),
-    list: (directory) => options.dirs?.[directory] ?? [],
+      Object.keys(options.dirs ?? {}).some((dir) => dir === path) ||
+      [...files.keys()].some((file) => file.startsWith(`${path}/`)),
+    list: (directory) =>
+      options.dirs?.[directory] ??
+      [...files.keys()]
+        .filter((path) => path.startsWith(`${directory}/`))
+        .map((path) => path.slice(directory.length + 1))
+        .filter((name) => !name.includes("/")),
     size: (path) => (files.get(path) ?? "").length,
+    hashFiles: (directory) =>
+      Object.fromEntries(
+        [...files]
+          .filter(([path]) => path.startsWith(`${directory}/`))
+          .map(([path, text]) => [path.slice(directory.length + 1), text])
+      ),
     sha512: async (path) => `sha-${path.split("/").at(-1) ?? ""}`,
     tempDir: (prefix) => `/tmp/${prefix}x`,
-    remove: (path) => void removed.push(path),
+    remove: (path) => {
+      removed.push(path);
+      files.delete(path);
+    },
     copy: (from, to) => void copied.push([from, to]),
     resolve: (id, from) =>
       from === undefined

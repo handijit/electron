@@ -56,11 +56,28 @@ describe("runCli", () => {
     expect(calls.verifyOnce).toHaveBeenLastCalledWith(system, {
       reuse: true,
       forceFlag: "--force",
+      touches: [],
+    });
+    expect(
+      await runCli(system, [
+        "verify",
+        "--touches",
+        "a",
+        "--touches",
+        "b",
+        "--touches",
+      ])
+    ).toBe(0);
+    expect(calls.verifyOnce).toHaveBeenLastCalledWith(system, {
+      reuse: true,
+      forceFlag: "--force",
+      touches: ["a", "b"],
     });
     expect(await runCli(system, ["verify", "--force"])).toBe(0);
     expect(calls.verifyOnce).toHaveBeenLastCalledWith(system, {
       reuse: false,
       forceFlag: "--force",
+      touches: [],
     });
     expect(await runCli(system, ["smoke"])).toBe(0);
     expect(calls.smoke).toHaveBeenLastCalledWith(system, {});

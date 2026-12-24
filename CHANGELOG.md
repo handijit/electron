@@ -7,6 +7,21 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-24
+
+### Added
+
+- `handijit-desktop verify` runs an e2e test again only when something it reads changed. The build, `check-deps`,
+  types, lint and unit tests always run. Every skipped test is named in the output with the time and the commit it
+  really passed on. After a red run only the failed tests and what the fix touches run.
+- Everything runs when more than drawing changed (money, stock, records, backup, the main process, a dependency) or
+  when what a test reads is not known. Tests of start, backup, license, money, stock and old data always run.
+- `handijit-desktop verify --touches <test>`: after a drawing-only change, runs the named tests. The narrowing is
+  written in the output and the stamp as "narrowed: …", and stays with every pass it carried over.
+- `handijit-desktop release` goes on where it was cut: the signed files of the same content are used again, files
+  already on the host are left, and a network step is tried again for about four minutes. Another file of the same
+  name on the host is still never overwritten.
+
 ## [2.7.0] - 2026-12-24
 
 ### Changed
