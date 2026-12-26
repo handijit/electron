@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { FinalError, persist } from "../../lib/tooling/cli/host";
+import { FinalError, persist, SSH_OPTIONS } from "../../lib/tooling/cli/host";
 import { release } from "../../lib/tooling/cli/release";
 import { EXPECTED_FUSE_STATES } from "../../lib/tooling/fuses";
 import { releaseFiles } from "../../lib/tooling/release-plan";
@@ -146,7 +146,7 @@ describe("a release cut while it uploads", () => {
   });
 
   test("should wait a short drop out, also one that comes after the rename", async () => {
-    const { count, host, logs, run, state } = setup();
+    const { count, host, logs, run, runs, state } = setup();
     const drops: ("before" | "after")[] = ["after", "before"];
     state.down = ({ args, command }) =>
       command === "ssh" && String(args.at(-1)).startsWith("mv -n")
@@ -162,6 +162,11 @@ describe("a release cut while it uploads", () => {
     expect(logs).toContain(
       "  ! the release record: fetch failed; again in 5 s"
     );
+    // The tries after a drop too: a connection that dies in silence is given up.
+    const remote = runs.filter(({ command }) => /^(?:ssh|scp)$/u.test(command));
+    expect(remote.length).toBeGreaterThan(artifacts.length * 2);
+    for (const { args } of remote)
+      expect(args.slice(0, SSH_OPTIONS.length)).toEqual(SSH_OPTIONS);
   });
 
   test("should never write over another file that came in place meanwhile", async () => {

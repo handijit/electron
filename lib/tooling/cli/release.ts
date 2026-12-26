@@ -13,7 +13,7 @@ import {
 } from "../release-plan";
 import type { Checksums } from "../release-plan";
 import { BUILD_TARGET_VARIABLE } from "../target";
-import { FinalError, measureOnHost, persist } from "./host";
+import { FinalError, measureOnHost, persist, SSH_OPTIONS } from "./host";
 import { fail, runOrFail } from "./system";
 import type { System } from "./system";
 import { verifiedState, verifyOnce } from "./verify-stamp";
@@ -80,7 +80,7 @@ const release = async (
   const isMacSigned = env["DESKTOP_MAC_SIGN"] === "1";
   const sshHost = env["RELEASE_SSH_HOST"]?.trim() || "contabo";
   const ssh = (command: string, quiet = false) =>
-    runOrFail(system, "ssh", ["-o", "BatchMode=yes", sshHost, command], {
+    runOrFail(system, "ssh", [...SSH_OPTIONS, sshHost, command], {
       quiet,
     });
 
@@ -457,8 +457,7 @@ const release = async (
           );
         }
         runOrFail(system, "scp", [
-          "-o",
-          "BatchMode=yes",
+          ...SSH_OPTIONS,
           "-q",
           join(dist, item.file),
           `${sshHost}:${item.temp}`,

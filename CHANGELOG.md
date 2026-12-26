@@ -7,6 +7,13 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-26
+
+### Fixed
+
+- `handijit-desktop release`, `publish-channel` and `rollback-channel`: an `ssh` or `scp` whose connection dies without a
+  word fails in about a minute instead of hanging for ever, so the release tries the step again by itself.
+
 ## [2.8.0] - 2026-12-24
 
 ### Added

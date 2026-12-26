@@ -5,6 +5,22 @@ import type { System } from "./system";
 /** A refusal that trying again does not change. */
 class FinalError extends CommandError {}
 
+/**
+ * What every `ssh` and `scp` of the publishing commands is given. A connection that dies without a
+ * word would hang the command for ever; with these it fails in about a minute, connected or still
+ * connecting, and `persist` can try again.
+ */
+const SSH_OPTIONS = [
+  "-o",
+  "BatchMode=yes",
+  "-o",
+  "ConnectTimeout=20",
+  "-o",
+  "ServerAliveInterval=15",
+  "-o",
+  "ServerAliveCountMax=4",
+] as const;
+
 /** A dropped connection is waited out for some four minutes; a longer one is resumed by hand. */
 const WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000] as const;
 
@@ -40,4 +56,4 @@ const measureOnHost = (
   return { size: Number(size), sha512: sha512.trim() };
 };
 
-export { FinalError, measureOnHost, persist };
+export { FinalError, measureOnHost, persist, SSH_OPTIONS };

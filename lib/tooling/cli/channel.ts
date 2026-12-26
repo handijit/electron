@@ -13,7 +13,7 @@ import {
   stagedChannelFile,
 } from "../release-plan";
 import type { ChannelFile, ChannelFileEntry, Checksums } from "../release-plan";
-import { measureOnHost } from "./host";
+import { measureOnHost, SSH_OPTIONS } from "./host";
 import { fail, runOrFail } from "./system";
 import type { System } from "./system";
 
@@ -31,7 +31,7 @@ const openChannel = (system: System, asked: string | undefined) => {
   const { remoteDir, feedUrl } = programUrls(slug);
   const sshHost = system.env["RELEASE_SSH_HOST"]?.trim() || "contabo";
   const ssh = (command: string): string =>
-    runOrFail(system, "ssh", ["-o", "BatchMode=yes", sshHost, command], {
+    runOrFail(system, "ssh", [...SSH_OPTIONS, sshHost, command], {
       quiet: true,
     }).stdout;
   const { channelFiles } = releaseFiles(slug, version, channel);

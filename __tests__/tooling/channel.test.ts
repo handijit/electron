@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { publishChannel, rollbackChannel } from "../../lib/tooling/cli/channel";
+import { SSH_OPTIONS } from "../../lib/tooling/cli/host";
 import { channelFileText } from "../../lib/tooling/release-plan";
 import { fakeSystem, PACKAGE } from "../helpers/fake-system";
 
@@ -57,7 +58,7 @@ const setup = ({
       const last = args.at(-1) as string;
       if (command === "curl")
         return { stdout: seen ?? disk.get(DIR + "/" + last.split("/").at(-1)) };
-      hosts.push(args[2] as string);
+      hosts.push(args.at(-2) as string);
       const paths = [...last.matchAll(/'([^']+)'/g)].map(
         (match) => match[1] as string
       );
@@ -91,6 +92,25 @@ const setup = ({
   });
   return { ...fake, disk, asked, hosts };
 };
+
+test("both commands give up a connection that dies in silence", async () => {
+  const published = setup();
+  await publishChannel(published.system);
+  const rolled = setup({
+    live: "1.0.0",
+    host: {
+      [`${DIR}/.channel/0.9.0/latest-mac.yml`]: mac("0.9.0"),
+      [`${DIR}/.channel/0.9.0/latest.yml`]: win("0.9.0"),
+    },
+  });
+  rollbackChannel(rolled.system, { to: "0.9.0" });
+  for (const { runs } of [published, rolled]) {
+    const remote = runs.filter(({ command }) => command !== "curl");
+    expect(remote.length).toBeGreaterThan(3);
+    for (const { args } of remote)
+      expect(args.slice(0, SSH_OPTIONS.length)).toEqual(SSH_OPTIONS);
+  }
+});
 
 describe("publishChannel", () => {
   test("should put the waiting channel files in place once the panel publishes", async () => {

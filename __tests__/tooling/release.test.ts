@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { SSH_OPTIONS } from "../../lib/tooling/cli/host";
 import { release } from "../../lib/tooling/cli/release";
 import { stampFolder, verifiedState } from "../../lib/tooling/cli/verify-stamp";
 import { EXPECTED_FUSE_STATES } from "../../lib/tooling/fuses";
@@ -240,7 +241,7 @@ describe("release", () => {
       `deploy:/opt/downloads/${SLUG}/.latest.yml.uploading`
     );
     expect(done).toContain(
-      `ssh -o BatchMode=yes deploy mv -f '/opt/downloads/${SLUG}/.latest.yml.uploading' '/opt/downloads/${SLUG}/.channel/1.0.0/latest.yml'`
+      `ssh ${SSH_OPTIONS.join(" ")} deploy mv -f '/opt/downloads/${SLUG}/.latest.yml.uploading' '/opt/downloads/${SLUG}/.channel/1.0.0/latest.yml'`
     );
     // The file the installed programs read is left alone.
     expect(done.some((line) => line.endsWith(`/${SLUG}/latest.yml'`))).toBe(
