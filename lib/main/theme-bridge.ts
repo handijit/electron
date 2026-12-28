@@ -1,6 +1,9 @@
 import { nativeTheme } from "electron";
 
-import { THEME_PREFERENCES } from "../shared/theme.constants";
+import {
+  DEFAULT_THEME_PREFERENCE,
+  THEME_PREFERENCES,
+} from "../shared/theme.constants";
 import type { ThemePreference, ThemeState, Unsubscribe } from "../types";
 
 /** Where the theme preference is persisted. A settings store with a `theme` key fits. */
@@ -33,7 +36,7 @@ const isThemePreference = (value: unknown): value is ThemePreference =>
   THEME_PREFERENCES.includes(value as ThemePreference);
 
 /**
- * Applies the stored preference to `nativeTheme.themeSource` and follows the operating
+ * Applies the stored preference (light for one it does not know) to `nativeTheme.themeSource` and follows the operating
  * system from then on. Because the source is set in main before a window exists, the
  * renderer's `prefers-color-scheme`, the menus and the window frame all start in the right
  * theme: there is nothing to flash.
@@ -44,7 +47,7 @@ const createThemeBridge = (store: ThemePreferenceStore): ThemeBridge => {
   const stored = store.get();
   let preference: ThemePreference = isThemePreference(stored)
     ? stored
-    : "system";
+    : DEFAULT_THEME_PREFERENCE;
   nativeTheme.themeSource = preference;
 
   const getState = (): ThemeState => ({

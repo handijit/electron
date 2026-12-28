@@ -19,6 +19,8 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- A program starts in the light theme until its user picks another (it followed the operating system). A choice kept in
+  `theme.json` stays as it is.
 - `handijit-desktop smoke` starts the program with it, so the smoke test no longer opens a window over the work of the
   person at the computer. A program on an earlier version ignores the switch and opens as before.
 

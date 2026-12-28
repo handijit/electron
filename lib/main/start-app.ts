@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import type { Contract, ThemePreference } from "../types";
 import { DOCUMENT_SCHEME } from "../shared/document-url.constants";
+import { DEFAULT_THEME_PREFERENCE } from "../shared/theme.constants";
 import { registerAppProtocol, registerAppScheme } from "./app-protocol";
 import {
   createDocumentPreviews,
@@ -159,7 +160,9 @@ type StartAppOptions<C extends Contract, L> = {
 
 const createThemeFileStore = async (): Promise<ThemePreferenceStore> => {
   const store = await createSettingsStore({
-    schema: z.object({ theme: themePreferenceSchema.default("system") }),
+    schema: z.object({
+      theme: themePreferenceSchema.default(DEFAULT_THEME_PREFERENCE),
+    }),
     fileName: "theme.json",
   });
   return {

@@ -478,6 +478,15 @@ describe("startApp", () => {
     });
   });
 
+  test("should start light on a dark system until the user picks another theme", async () => {
+    nativeTheme.shouldUseDarkColors = true;
+    const context = await startApp(options());
+    expect(nativeTheme.themeSource).toBe("light");
+    expect(context?.theme.getState().preference).toBe("light");
+    await context?.theme.setPreference("system");
+    expect(nativeTheme.themeSource).toBe("system");
+  });
+
   test("should keep the theme in theme.json by default and re-apply it after sleep", async () => {
     const context = await startApp(options());
     await context?.theme.setPreference("dark");

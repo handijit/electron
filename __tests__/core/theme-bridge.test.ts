@@ -26,11 +26,11 @@ describe("createThemeBridge", () => {
     expect(nativeTheme.themeSource).toBe("dark");
   });
 
-  test("should fall back to system for a stored value it does not know", () => {
+  test("should fall back to light for a stored value it does not know", () => {
     const bridge = createThemeBridge(store("sepia"));
-    expect(nativeTheme.themeSource).toBe("system");
+    expect(nativeTheme.themeSource).toBe("light");
     expect(bridge.getState()).toEqual({
-      preference: "system",
+      preference: "light",
       resolved: "light",
     });
   });

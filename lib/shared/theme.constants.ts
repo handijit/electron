@@ -13,4 +13,12 @@ const THEME_PREFERENCES: readonly ThemePreference[] = [
   "dark",
 ];
 
-export { THEME_ATTRIBUTE, THEME_PREFERENCES, THEME_STORAGE_KEY };
+/** The theme a program starts in until its user picks another. */
+const DEFAULT_THEME_PREFERENCE: ThemePreference = "light";
+
+export {
+  DEFAULT_THEME_PREFERENCE,
+  THEME_ATTRIBUTE,
+  THEME_PREFERENCES,
+  THEME_STORAGE_KEY,
+};
