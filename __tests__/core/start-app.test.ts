@@ -606,6 +606,76 @@ describe("startApp", () => {
     expect(policy).toContain("https://api.example.com");
   });
 
+  describe("opened again while it ends (2.8.3)", () => {
+    const again = (...args: string[]) =>
+      app.emit("second-instance", {}, ["app.exe", ...args], "/");
+
+    test("should start itself once after its end, with no window of the one that ends", async () => {
+      process.argv = ["electron", "main.js", "--instance-second-try"];
+      const context = await startApp(options());
+      const [window] = FakeBrowserWindow.instances as [FakeBrowserWindow];
+      again();
+      expect(window.focus).toHaveBeenCalledTimes(1);
+      expect(app.relaunch).not.toHaveBeenCalled();
+
+      context?.beginEnding();
+      window.emit("closed");
+      again();
+      again();
+      expect(app.relaunch).toHaveBeenCalledExactlyOnceWith({
+        args: ["main.js"],
+      });
+      expect(window.focus).toHaveBeenCalledTimes(1);
+      expect(FakeBrowserWindow.instances).toHaveLength(1);
+      expect(app.quit).not.toHaveBeenCalled();
+    });
+
+    test("should do so for a click on the Dock too, once nothing is on screen", async () => {
+      const context = await startApp(options());
+      const [window] = FakeBrowserWindow.instances as [FakeBrowserWindow];
+      context?.beginEnding();
+      app.emit("activate");
+      expect(app.relaunch).not.toHaveBeenCalled();
+      window.visible = false;
+      app.emit("activate");
+      expect(app.relaunch).toHaveBeenCalledTimes(1);
+      expect(FakeBrowserWindow.instances).toHaveLength(1);
+    });
+
+    test("should do so from the last step of every quit, also when the program did not say it", async () => {
+      await startApp(options());
+      app.emit("will-quit", { preventDefault: vi.fn() });
+      again();
+      expect(app.relaunch).toHaveBeenCalledTimes(1);
+      expect(FakeBrowserWindow.instances).toHaveLength(1);
+    });
+
+    test("should leave it to the installer that opens the program itself", async () => {
+      const context = await startApp(options());
+      const mayReopen = vi.fn(() => false);
+      context?.onReopen(mayReopen);
+      again();
+      expect(mayReopen).not.toHaveBeenCalled();
+      context?.beginEnding();
+      again();
+      expect(mayReopen).toHaveBeenCalledTimes(1);
+      expect(app.relaunch).not.toHaveBeenCalled();
+      expect(FakeBrowserWindow.instances).toHaveLength(1);
+    });
+
+    test("should carry the new launch's link over, not the one it was started with", async () => {
+      process.argv = ["app.exe", "--flag", "my-notes://open/1"];
+      const link = deepLink();
+      const context = await startApp(options({ deepLink: link }));
+      context?.beginEnding();
+      again("my-notes://open/2");
+      expect(app.relaunch).toHaveBeenCalledExactlyOnceWith({
+        args: ["--flag", "my-notes://open/2"],
+      });
+      expect(link.onLink).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("deep links", () => {
     test("should register the scheme by default, for a packaged and an unpackaged app", async () => {
       app.isPackaged = true;

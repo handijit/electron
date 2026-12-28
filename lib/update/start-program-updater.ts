@@ -14,8 +14,9 @@ type ProgramUpdaterOptions = {
   readonly apiBaseUrl: string;
   /** electron-updater's `autoUpdater`. */
   readonly engine: UpdaterEngine;
-  /** The started app (`startApp`'s context): its logger and URL policy. */
-  readonly context: Pick<AppContext<Contract>, "logger" | "policy">;
+  /** The started app (`startApp`'s context): its logger, its URL policy, its start after its own end. */
+  readonly context: Pick<AppContext<Contract>, "logger" | "policy"> &
+    Partial<Pick<AppContext<Contract>, "onReopen">>;
 };
 
 /**
@@ -39,6 +40,7 @@ const startProgramUpdater = ({
     logger: context.logger,
     ...(policyUrl === null ? {} : { policy: { url: policyUrl } }),
   });
+  context.onReopen?.(updater.mayReopen);
   registerUpdateIpc({ updater, policy: context.policy });
   void updater.start();
   return updater;

@@ -27,7 +27,11 @@ import createSerialPortAccess from "./serial-port";
 import type { SerialPortAccess } from "./serial-port";
 import installSessionGuards from "./session-guards";
 import createSettingsStore from "./settings-store";
-import { acquireSingleInstance, findDeepLink } from "./single-instance";
+import {
+  acquireSingleInstance,
+  findDeepLink,
+  relaunchAfterEnd,
+} from "./single-instance";
 import createThemeBridge from "./theme-bridge";
 import type { ThemeBridge, ThemePreferenceStore } from "./theme-bridge";
 import createUrlPolicy from "./url-policy";
@@ -60,6 +64,17 @@ type AppContext<C extends Contract> = {
   readonly previewDocument: (html: string) => string;
   /** The program's serial port (2.3); `null` unless `serialPort` is on. */
   readonly serialPort: SerialPortAccess | null;
+  /**
+   * From here on the program only ends (2.8.3): call it where a quit can no longer be called off, before the
+   * work the quit waits for. A user who opens the program again meanwhile gets no window of the one that is
+   * ending; the program starts again by itself, once, when this process has ended.
+   */
+  readonly beginEnding: () => void;
+  /**
+   * Who is asked, at that moment, whether the program may start itself again (2.8.3): `false` when somebody
+   * else opens or replaces it, as an installer does. `startProgramUpdater` registers itself.
+   */
+  readonly onReopen: (mayReopen: () => boolean) => void;
 };
 
 type DeepLinkOptions<L> = {
@@ -227,9 +242,24 @@ const startApp = async <C extends Contract, L = never>({
     }
   };
 
+  let isEnding = false;
+  let isReopening = false;
+  let mayReopen = (): boolean => true;
+  /** Whether the program is ending: opened again now, it starts once more after its end. */
+  const reopensAfterEnd = (link?: string): boolean => {
+    if (isEnding && !isReopening && mayReopen()) {
+      isReopening = true;
+      relaunchAfterEnd(deepLink?.scheme, link);
+    }
+    return isEnding;
+  };
+
   const hasLock = acquireSingleInstance(({ argv }) => {
+    const link =
+      deepLink === undefined ? undefined : findDeepLink(argv, deepLink.scheme);
+    if (reopensAfterEnd(link)) return;
     context?.showWindow();
-    if (deepLink !== undefined) acceptLink(findDeepLink(argv, deepLink.scheme));
+    acceptLink(link);
   });
   if (!hasLock) {
     app.quit();
@@ -329,6 +359,12 @@ const startApp = async <C extends Contract, L = never>({
     getWindow: () => mainWindow,
     previewDocument: previews.url,
     serialPort: serialPort ?? null,
+    beginEnding: () => {
+      isEnding = true;
+    },
+    onReopen: (ask) => {
+      mayReopen = ask;
+    },
     showWindow: () => {
       const isMac = process.platform === "darwin";
       // A hidden macOS app (Cmd+H) keeps its windows hidden until the app itself is shown.
@@ -348,6 +384,8 @@ const startApp = async <C extends Contract, L = never>({
   registerCoreHandlers({ ...ipcOptions, logger, theme });
   registerHandlers(contract, handlers(ready), ipcOptions);
 
+  // The windows are closed: the program ends, whether or not it said so.
+  app.on("will-quit", ready.beginEnding);
   app.on("render-process-gone", (_event, _webContents, details) => {
     logger.error("A renderer process is gone", { ...details });
   });
@@ -363,6 +401,7 @@ const startApp = async <C extends Contract, L = never>({
     // A click on the Dock with nothing on screen brings the main window back, however it left.
     if (BrowserWindow.getAllWindows().some((window) => window.isVisible()))
       return;
+    if (reopensAfterEnd()) return;
     if (mainWindow === null) openWindow();
     else if (mainWindow.isMinimized()) mainWindow.restore();
     // A page still loading shows itself in a moment, painted (`revealOnce`).

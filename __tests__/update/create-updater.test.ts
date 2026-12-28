@@ -668,6 +668,34 @@ describe("createUpdater: install", () => {
     );
   });
 
+  test("2.8.3: the program that installs is not started a second time by itself", async () => {
+    const { engine, updater } = await downloadedUpdater();
+    await updater.install();
+    expect(updater.mayReopen()).toBe(false);
+    // A long backup at close outlasts the guard of the page's button.
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(updater.getState().isInstallPending).toBe(false);
+    expect(updater.mayReopen()).toBe(false);
+    // An install that failed opens nothing.
+    engine.emit("error", new Error("the installer did not start"));
+    expect(updater.mayReopen()).toBe(true);
+  });
+
+  test("2.8.3: an update that waits for the quit is not written under the program that starts again", async () => {
+    const { engine, updater } = await downloadedUpdater();
+    expect(engine.autoInstallOnAppQuit).toBe(true);
+    expect(updater.mayReopen()).toBe(true);
+    // What electron-updater reads when the program quits.
+    expect(engine.autoInstallOnAppQuit).toBe(false);
+    expect(updater.mayReopen()).toBe(true);
+
+    const mac = await downloadedUpdater({ platform: "darwin" });
+    expect(mac.updater.mayReopen()).toBe(false);
+    expect(mac.engine.autoInstallOnAppQuit).toBe(true);
+    // Nothing downloaded: nothing stands in the way.
+    expect(setup({ platform: "darwin" }).updater.mayReopen()).toBe(true);
+  });
+
   test("should install silently when asked", async () => {
     const { engine, updater } = await downloadedUpdater({
       isSilentInstall: true,

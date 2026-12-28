@@ -21,6 +21,7 @@ import {
   isFileHeld,
   releaseFile,
   takeFile,
+  whileFree,
 } from "../../lib/main/instance-lock";
 import {
   acquireSingleInstance,
@@ -54,7 +55,9 @@ beforeEach(() => {
 
 afterEach(() => {
   process.argv = argv;
-  for (const file of [owner, reachable]) releaseFile(file);
+  vi.useRealTimers();
+  for (const file of [owner, reachable, join(root, "instance.call")])
+    releaseFile(file);
   for (const db of others.splice(0)) if (db.isOpen) db.close();
   rmSync(root, { recursive: true, force: true });
 });
@@ -111,6 +114,81 @@ describe("the files that say whose the data folder is", () => {
     await ended;
     expect(existsSync(owner)).toBe(true);
     expect(takeFile(owner)).toBe("taken");
+  });
+});
+
+describe("calls to the owner (2.8.3)", () => {
+  test("should keep a new owner waiting until they are over, and not begin under one", () => {
+    const calls = join(root, "instance.call");
+    // Nobody made the file yet.
+    expect(whileFree(calls, () => "called")).toBe("called");
+    expect(existsSync(calls)).toBe(false);
+    expect(takeFile(calls)).toBe("taken");
+    releaseFile(calls);
+    const during = whileFree(calls, () => [
+      takeFile(calls),
+      // Another caller stands in nobody's way.
+      whileFree(calls, () => "too"),
+    ]);
+    expect(during).toEqual(["busy", "too"]);
+    expect(takeFile(calls)).toBe("taken");
+    releaseFile(calls);
+    holdElsewhere(calls);
+    const work = vi.fn();
+    expect(whileFree(calls, work)).toBeUndefined();
+    expect(work).not.toHaveBeenCalled();
+  });
+
+  test("should ask Electron with no call under way, and never twice in the owner", () => {
+    const calls = join(root, "instance.call");
+    app.requestSingleInstanceLock.mockImplementation(() => {
+      expect(isFileHeld(calls)).toBe(true);
+      expect(isFileHeld(reachable)).toBe(false);
+      return true;
+    });
+    expect(claimSingleInstance()).toBe(true);
+    expect(isFileHeld(calls)).toBe(false);
+    // `startApp`: a launch that waits for this process's answer would wait for ever.
+    expect(acquireSingleInstance(vi.fn())).toBe(true);
+    expect(app.requestSingleInstanceLock).toHaveBeenCalledOnce();
+  });
+
+  test("should be over before the owner ends, which answers meanwhile", () => {
+    vi.useFakeTimers();
+    claimSingleInstance();
+    const call = new DatabaseSync(join(root, "instance.call"));
+    others.push(call);
+    call.exec("BEGIN; SELECT 1 FROM sqlite_schema");
+    const event = { preventDefault: vi.fn() };
+    app.emit("will-quit", event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(app.quit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(50);
+    expect(app.quit).toHaveBeenCalledTimes(1);
+    call.close();
+    app.emit("will-quit", event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+  });
+
+  test("should not hold the owner's end for ever", () => {
+    vi.useFakeTimers();
+    claimSingleInstance();
+    const call = new DatabaseSync(join(root, "instance.call"));
+    others.push(call);
+    call.exec("BEGIN; SELECT 1 FROM sqlite_schema");
+    const event = { preventDefault: vi.fn() };
+    app.emit("will-quit", event);
+    vi.advanceTimersByTime(5_000);
+    app.emit("will-quit", event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+  });
+
+  test("should give up Electron's lock when it falls to a call the owner missed", () => {
+    holdElsewhere(owner);
+    holdElsewhere(reachable);
+    expect(claimSingleInstance()).toBe(false);
+    expect(app.releaseSingleInstanceLock).toHaveBeenCalledOnce();
+    expect(app.relaunch).toHaveBeenCalledOnce();
   });
 });
 
@@ -191,10 +269,15 @@ describe("claimSingleInstance", () => {
 
   test("2.8.2: should not be called any more once the windows are closed, but keep the folder", () => {
     claimSingleInstance();
-    app.emit("will-quit");
+    const event = { preventDefault: vi.fn() };
+    app.emit("will-quit", event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    // Nobody can call it any more, however long its end takes.
+    expect(isFileHeld(join(root, "instance.call"))).toBe(true);
     expect(isFileHeld(reachable)).toBe(false);
     expect(isFileHeld(owner)).toBe(true);
-    expect(app.releaseSingleInstanceLock).toHaveBeenCalledOnce();
+    // 2.8.3: given back while a launch is calling, Electron's lock ends the process.
+    expect(app.releaseSingleInstanceLock).not.toHaveBeenCalled();
   });
 });
 

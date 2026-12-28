@@ -15,6 +15,7 @@ import { join, resolve } from "node:path";
 const GAPS_MS = [0, 100, 300];
 const PAIRS = Number(process.env.INSTANCE_PAIRS ?? 20);
 const RESTARTS = 5;
+const LAST_MOMENTS = 24;
 const LIMIT_MS = 20_000;
 
 let binary;
@@ -42,13 +43,14 @@ const scene = () => {
     lines,
     count: (what) => lines().filter((line) => line.endsWith(` ${what}`)).length,
     files: () => readdirSync(folder).filter((name) => name.startsWith("data-")),
-    start: (args = [], closing = 0) => {
+    start: (args = [], closing = 0, more = {}) => {
       const env = {
         ...process.env,
         INSTANCE_ENTRY: resolve("build/main.cjs"),
         INSTANCE_FOLDER: folder,
         INSTANCE_EVENTS: events,
         INSTANCE_CLOSING: String(closing),
+        ...more,
       };
       delete env.ELECTRON_RUN_AS_NODE;
       const child = spawn(binary, [resolve("scripts/instance-app"), ...args], {
@@ -200,20 +202,92 @@ for (let index = 0; index < RESTARTS; index += 1) {
   );
   await relaunch.stop();
 
-  // The owner ends in the very moment a launch calls it: that launch starts itself again and opens.
+  // The owner crashes in the very moment a launch calls it: that launch starts itself again and opens.
   const missed = scene();
   const leaving = missed.start();
   await until(() => missed.count("ready") === 1);
-  missed.start(["--leave"]);
+  missed.start(["--crash"]);
   const answered = await until(() => missed.count("ready") === 2);
   await until(() => leaving.code !== undefined);
   expect(
     `missed call ${index + 1}: the caller opens by itself`,
-    answered && leaving.code === 0 && !openTwice(missed.lines()),
+    answered && leaving.code === "SIGKILL" && !openTwice(missed.lines()),
     [...missed.lines(), `exit code ${leaving.code}`]
   );
   await missed.stop();
+  // The user opens the program again, twice, while it takes its last backup: it ends whole, then opens once.
+  const reopened = scene();
+  const program = { INSTANCE_PROGRAM: "1" };
+  const ending = reopened.start([], 1_000, program);
+  await until(() => reopened.count("ready") === 1);
+  ending.child.kill("SIGTERM");
+  await until(() => reopened.count("closing") === 1);
+  const clicks = [
+    reopened.start([], 1_000, program),
+    reopened.start([], 1_000, program),
+  ];
+  const isBack = await until(() => reopened.count("ready") === 2);
+  await until(() => ending.code !== undefined);
+  await wait(500);
+  expect(
+    `reopened while ending ${index + 1}: ends whole, then opens once`,
+    isBack &&
+      ending.code === 0 &&
+      clicks.every((one) => one.code === 0) &&
+      reopened.count("last-work-done") === 1 &&
+      reopened.count("open") === 2 &&
+      reopened.count("window-while-ending") === 0 &&
+      !openTwice(reopened.lines()),
+    [...reopened.lines(), `exit code ${ending.code}`]
+  );
+  await reopened.stop();
+
+  // The same while an installer waits to open the program: nothing starts beside it.
+  const installing = scene();
+  const updating = installing.start([], 1_000, {
+    ...program,
+    INSTANCE_INSTALLS: "1",
+  });
+  await until(() => installing.count("ready") === 1);
+  updating.child.kill("SIGTERM");
+  await until(() => installing.count("closing") === 1);
+  const click = installing.start([], 1_000, program);
+  await until(() => updating.code !== undefined);
+  await wait(1_500);
+  expect(
+    `reopened while updating ${index + 1}: left to the installer`,
+    updating.code === 0 && click.code === 0 && installing.count("open") === 1,
+    [...installing.lines(), `exit code ${updating.code}`]
+  );
+  await installing.stop();
   if (index === 0) console.log(`instances: opened ${took} ms after a crash`);
+}
+
+// Opened again, twice, at every moment of the old process's last steps: it ends whole, one of the new ones opens.
+for (let index = 0; index < LAST_MOMENTS; index += 1) {
+  const at = scene();
+  const program = { INSTANCE_PROGRAM: "1" };
+  const old = at.start([], index * 8, program);
+  await until(() => at.count("ready") === 1);
+  old.child.kill("SIGTERM");
+  await until(() => at.count("closing") === 1);
+  const clicks = [at.start([], 0, program), at.start([], 0, program)];
+  const isBack = await until(() => at.count("ready") === 2);
+  await until(() => old.code !== undefined);
+  await wait(400);
+  expect(
+    `last moment ${index * 8} ms: ends whole, then opens once`,
+    isBack &&
+      old.code === 0 &&
+      clicks.every((one) => one.code === undefined || one.code === 0) &&
+      at.count("open") === 2 &&
+      !openTwice(at.lines()),
+    [
+      ...at.lines(),
+      `exit codes ${[old, ...clicks].map((one) => one.code).join(", ")}`,
+    ]
+  );
+  await at.stop();
 }
 
 for (const one of running) one.child.kill("SIGKILL");
@@ -223,5 +297,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `instances: ${GAPS_MS.length * PAIRS} pairs, ${RESTARTS} crashes, ${RESTARTS} handovers, ${RESTARTS} relaunches, ${RESTARTS} missed calls passed`
+  `instances: ${GAPS_MS.length * PAIRS} pairs, ${RESTARTS} crashes, ${RESTARTS} handovers, ${RESTARTS} relaunches, ${RESTARTS} missed calls, ${RESTARTS} reopened while ending, ${RESTARTS} while updating, ${LAST_MOMENTS} last moments passed`
 );

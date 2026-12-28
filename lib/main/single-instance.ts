@@ -3,7 +3,13 @@ import { join } from "node:path";
 import { app } from "electron";
 
 import { reportFullDisk } from "./disk-room";
-import { isFileHeld, releaseFile, takeFile } from "./instance-lock";
+import {
+  isFileHeld,
+  isFileOurs,
+  releaseFile,
+  takeFile,
+  whileFree,
+} from "./instance-lock";
 
 /** What a second launch of the app hands over to the running one. */
 type SecondInstance = {
@@ -18,6 +24,8 @@ const PATIENCE_MS = 15_000;
 const POLL_MS = 50;
 /** How long the owner waits for a launch that is only looking whether it can be reached. */
 const LOOK_MS = 1_000;
+/** How long a process that is ending waits for a launch that is calling it. */
+const CALL_MS = 5_000;
 /** On the command line of a launch that started itself again. */
 const SECOND_TRY = "--instance-second-try";
 
@@ -27,25 +35,58 @@ const pause = (ms: number): void => {
 };
 
 /**
+ * Lets the process end only while no launch is calling it: Electron ends one that is being called with a
+ * crash (SIGTRAP). The windows are closed by then. A launch from here on waits for the folder, and the quit waits
+ * for a call under way, which needs this process's answer.
+ */
+const endWithoutCalls = (reachable: string, calls: string): void => {
+  let until: number | undefined;
+  app.on("will-quit", (event) => {
+    releaseFile(reachable);
+    until ??= Date.now() + CALL_MS;
+    // Kept to the end, so no call can begin either.
+    if (takeFile(calls) !== "busy" || Date.now() >= until) return;
+    event.preventDefault();
+    setTimeout(() => app.quit(), POLL_MS);
+  });
+};
+
+/**
  * Whether the data folder is this process's. Electron's own lock does not settle it: two launches at the
  * same moment were both given it (macOS, 18 of 45 pairs). So a file in the folder says whose it is,
  * and Electron's lock only carries a second launch over to the first. That one is asked for once the
  * owner has it, which a second file says; a launch that finds the owner gone meanwhile takes its place.
+ *
+ * A process whose request has met another process never becomes `ready` (macOS), whatever it was answered. A
+ * new owner must therefore meet nobody: a third file keeps it waiting until the last call to the owner
+ * before it is over.
  */
 const ownsDataFolder = (): boolean => {
   const folder = app.getPath("userData");
   const owner = join(folder, "instance.lock");
+  const calls = join(folder, "instance.call");
   const reachable = join(folder, "instance.ready");
+  // Asked again by `startApp`: waiting for a launch that waits for this process's answer would hold both.
+  if (isFileOurs(owner)) return true;
+
+  /** Calls the owner, once it can be called: `answered`, `missed` when it crashed meanwhile. */
+  const call = (): "answered" | "missed" | undefined => {
+    if (!isFileHeld(reachable)) return undefined;
+    if (!app.requestSingleInstanceLock()) return "answered";
+    // Not for this process, which is of no use any more.
+    app.releaseSingleInstanceLock();
+    return "missed";
+  };
+
   const until = Date.now() + PATIENCE_MS;
   for (;;) {
     if (takeFile(owner) !== "busy") {
-      if (app.requestSingleInstanceLock()) {
-        takeFile(reachable, LOOK_MS);
-        // The windows are closed: a launch from here on waits for the folder instead of being lost here.
-        app.once("will-quit", () => {
-          releaseFile(reachable);
-          app.releaseSingleInstanceLock();
-        });
+      takeFile(calls, PATIENCE_MS);
+      const isGiven = app.requestSingleInstanceLock();
+      if (isGiven) takeFile(reachable, LOOK_MS);
+      releaseFile(calls);
+      if (isGiven) {
+        endWithoutCalls(reachable, calls);
         return true;
       }
       // An earlier version of the program runs, or the disk has no room for Electron's lock.
@@ -53,15 +94,11 @@ const ownsDataFolder = (): boolean => {
       reportFullDisk();
       return false;
     }
-    if (isFileHeld(reachable)) {
-      if (!app.requestSingleInstanceLock()) return false;
-      // The owner ended as it was being called. A process that has called another one never becomes
-      // `ready` (macOS), so a fresh one waits for the folder; only once, should the owner live on unreachable.
-      if (!process.argv.includes(SECOND_TRY))
-        app.relaunch({ args: [...process.argv.slice(1), SECOND_TRY] });
-      return false;
-    }
-    if (Date.now() >= until) return false;
+    const answer = whileFree(calls, call);
+    // Only once, should the owner live on unreachable.
+    if (answer === "missed" && !process.argv.includes(SECOND_TRY))
+      app.relaunch({ args: [...process.argv.slice(1), SECOND_TRY] });
+    if (answer !== undefined || Date.now() >= until) return false;
     pause(POLL_MS);
   }
 };
@@ -105,4 +142,24 @@ const findDeepLink = (
 };
 
 export type { SecondInstance };
-export { acquireSingleInstance, claimSingleInstance, findDeepLink };
+/**
+ * Starts the program again once this process has ended, as it was started; `link` in place of the deep link
+ * that may have started it.
+ */
+const relaunchAfterEnd = (scheme?: string, link?: string): void => {
+  const args = process.argv.slice(1);
+  const first = scheme === undefined ? undefined : findDeepLink(args, scheme);
+  app.relaunch({
+    args: [
+      ...args.filter((each) => each !== SECOND_TRY && each !== first),
+      ...(link === undefined ? [] : [link]),
+    ],
+  });
+};
+
+export {
+  acquireSingleInstance,
+  claimSingleInstance,
+  findDeepLink,
+  relaunchAfterEnd,
+};

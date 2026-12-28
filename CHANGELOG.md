@@ -7,6 +7,24 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.8.3] - 2026-12-28
+
+### Added
+
+- `context.beginEnding()`: a program calls it where its quit can no longer be called off, before the work the quit waits
+  for (the last backup). Opened again meanwhile, it finishes that work whole and then starts once more by itself; the
+  second launch still writes nothing.
+- `context.onReopen(mayReopen)` and `Updater.mayReopen()`: who may say no to that start. `startProgramUpdater` registers
+  itself, so a program that is being updated is opened by the installer alone.
+
+### Fixed
+
+- A program opened again while it was taking its last backup did not open at all, or drew a window of the process that was
+  ending.
+- A program opened again in the last moment of its end could stop with a crash (SIGTRAP), and the new one could stay
+  without a window. The process that ends now waits until a launch that is calling it has its answer, takes no
+  further call, and a new owner of the data folder waits until the last call to the one before it is over.
+
 ## [2.8.2] - 2026-12-28
 
 ### Added

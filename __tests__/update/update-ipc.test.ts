@@ -28,6 +28,7 @@ const fakeUpdater = () => {
     download: vi.fn(async () => STATE),
     install: vi.fn(async () => STATE),
     openInstaller: vi.fn(async () => undefined),
+    mayReopen: vi.fn(() => true),
     dispose: vi.fn(),
   } satisfies Updater;
   return { updater, listeners };

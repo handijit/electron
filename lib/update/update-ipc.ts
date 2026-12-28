@@ -13,7 +13,9 @@ import updateContract from "./update-contract";
  * The handlers of the updater's channels. Spread them into the program's handlers when the
  * program spread `updateContract` into its contract.
  */
-const createUpdateHandlers = (updater: Updater): Handlers<UpdateContract> => ({
+const createUpdateHandlers = (
+  updater: Omit<Updater, "mayReopen">
+): Handlers<UpdateContract> => ({
   "update:get-state": () => updater.getState(),
   "update:check": () => updater.check(),
   "update:download": () => updater.download(),
@@ -23,7 +25,7 @@ const createUpdateHandlers = (updater: Updater): Handlers<UpdateContract> => ({
 
 type RegisterUpdateIpcOptions = {
   /** The updater the renderer talks to. */
-  updater: Updater;
+  updater: Omit<Updater, "mayReopen">;
   /** The program's URL policy: which pages may call the handlers and receive the state. */
   policy: UrlPolicy;
   /** Receives every refused or failed call, like `registerHandlers`. Use it to log. */

@@ -178,6 +178,13 @@ type Updater = {
    * without one. Never rejects.
    */
   readonly openInstaller: () => Promise<void>;
+  /**
+   * Whether the program may start itself again once it has ended (2.8.3), asked when the user opens it while it
+   * ends. `false` while an update is being installed: the installer opens it. A downloaded update that waits
+   * for the quit is left for the next one, or it would be written under the program that is starting; macOS
+   * replaces the program at once, so there the answer is `false`.
+   */
+  readonly mayReopen: () => boolean;
   /** Stops the timers and detaches from the engine. The updater stays readable and inert. */
   readonly dispose: () => void;
 };

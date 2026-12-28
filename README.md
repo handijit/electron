@@ -123,6 +123,11 @@ this process wrote nothing and is quitting. Two launches at the same moment neve
 whose it is, the operating system's lock on `instance.lock` says, which goes with the process, so a
 crash leaves nothing that holds the next launch back.
 
+Where the program's quit can no longer be called off, and before the work it waits for (the last backup), call
+`context.beginEnding()` (2.8.3). A user who opens the program again meanwhile gets it back once that work is done: the
+process ends whole, then starts once more by itself. `startProgramUpdater` keeps that from happening beside an installer; an
+updater of your own says so with `context.onReopen(() => boolean)`.
+
 The secret store (and the session's restore, which reads it) belongs in `afterWindow`, never in
 `beforeWindow`: on macOS a build the keychain does not know yet asks the user for its item, and an
 awaited prompt before the window leaves the user with nothing on screen. `afterWindow` is not

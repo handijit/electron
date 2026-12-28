@@ -203,6 +203,8 @@ const createUpdater = (options: UpdaterOptions): Updater => {
   let checkedAt: number | null = null;
   let intent: Intent = "none";
   let isInstalling = false;
+  /** Longer than `isInstalling`, whose guard gives the page its button back while a long close still runs. */
+  let isInstallerStarted = false;
   let isDisposed = false;
   let isEngineAttached = false;
   let policyTargetInUse: ActivePolicyTarget | null = null;
@@ -295,6 +297,7 @@ const createUpdater = (options: UpdaterOptions): Updater => {
   };
   const stopInstalling = (): void => {
     clearTimeout(installTimer);
+    isInstallerStarted = false;
     isInstalling = false;
   };
   const stopRetrying = (): void => {
@@ -342,6 +345,7 @@ const createUpdater = (options: UpdaterOptions): Updater => {
     if (!isInstalling || isDisposed || activity.status !== "downloaded") return;
     log.info("restarting to install the update");
     try {
+      isInstallerStarted = true;
       engine.quitAndInstall(options.isSilentInstall ?? false, true);
     } catch (cause) {
       fail(cause);
@@ -807,6 +811,19 @@ const createUpdater = (options: UpdaterOptions): Updater => {
     }
   };
 
+  const mayReopen = (): boolean => {
+    // The installer opens the program again itself.
+    if (isInstalling || isInstallerStarted) return false;
+    if (activity.status !== "downloaded" || !engine.autoInstallOnAppQuit)
+      return true;
+    // macOS replaces the program as soon as it ends, whatever is asked now.
+    if (platform === "darwin") return false;
+    // Not under the program that is starting: the update is installed at the next quit.
+    log.info("the program opens again; the update waits for the next quit");
+    engine.autoInstallOnAppQuit = false;
+    return true;
+  };
+
   const dispose = (): void => {
     if (isDisposed) return;
     isDisposed = true;
@@ -838,6 +855,7 @@ const createUpdater = (options: UpdaterOptions): Updater => {
     download,
     install,
     openInstaller,
+    mayReopen,
     dispose,
   };
 };

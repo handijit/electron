@@ -52,9 +52,35 @@ const isFileHeld = (file: string): boolean => {
   }
 };
 
+/**
+ * Runs `work` while no other process can take the file, along with any number of others doing the same; undefined,
+ * without running it, when one has taken it. A disk without locks, or a file nobody made yet, stands in no way.
+ */
+const whileFree = <T>(file: string, work: () => T): T | undefined => {
+  let db: DatabaseSync | undefined;
+  try {
+    db = new DatabaseSync(file, { readOnly: true, timeout: 0 });
+    // The read lock stays until the connection is closed.
+    db.exec("BEGIN; SELECT 1 FROM sqlite_schema");
+  } catch (error) {
+    if (isBusy(error)) {
+      db?.close();
+      return undefined;
+    }
+  }
+  try {
+    return work();
+  } finally {
+    db?.close();
+  }
+};
+
+/** Whether this process has the file. */
+const isFileOurs = (file: string): boolean => held.has(file);
+
 const releaseFile = (file: string): void => {
   held.get(file)?.close();
   held.delete(file);
 };
 
-export { isFileHeld, releaseFile, takeFile };
+export { isFileHeld, isFileOurs, releaseFile, takeFile, whileFree };
