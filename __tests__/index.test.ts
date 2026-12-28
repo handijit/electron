@@ -59,6 +59,7 @@ const EXPECTED_SHARED = [
 
 const EXPECTED_MAIN = [
   "acquireSingleInstance",
+  "claimSingleInstance",
   "applyTestDataSwitch",
   "buildContentSecurityPolicy",
   "captureUncaughtErrors",

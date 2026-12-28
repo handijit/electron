@@ -117,6 +117,12 @@ uncaught-error capture → `ready` → protocol handler, permission guards, them
 `beforeWindow` → window → `afterWindow` once the window is on screen (1.10). Every piece is
 exported on its own as well.
 
+A program that writes in `userData` before `startApp` calls `claimSingleInstance()` first, right after the
+folder is set, and returns when it answers `false`: another instance has the folder and comes to the front,
+this process wrote nothing and is quitting. Two launches at the same moment never share a data folder:
+whose it is, the operating system's lock on `instance.lock` says, which goes with the process, so a
+crash leaves nothing that holds the next launch back.
+
 The secret store (and the session's restore, which reads it) belongs in `afterWindow`, never in
 `beforeWindow`: on macOS a build the keychain does not know yet asks the user for its item, and an
 awaited prompt before the window leaves the user with nothing on screen. `afterWindow` is not

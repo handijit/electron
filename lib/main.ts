@@ -61,7 +61,11 @@ import type {
   SettingsStore,
   SettingsStoreOptions,
 } from "./main/settings-store";
-import { acquireSingleInstance, findDeepLink } from "./main/single-instance";
+import {
+  acquireSingleInstance,
+  claimSingleInstance,
+  findDeepLink,
+} from "./main/single-instance";
 import type { SecondInstance } from "./main/single-instance";
 import startApp from "./main/start-app";
 import type {
@@ -86,6 +90,7 @@ import { createTray } from "./main/tray";
 import type { AppTray, TrayMenuItem, TrayOptions } from "./main/tray";
 export {
   acquireSingleInstance,
+  claimSingleInstance,
   applyTestDataSwitch,
   buildContentSecurityPolicy,
   captureUncaughtErrors,

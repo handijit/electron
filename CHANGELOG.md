@@ -7,6 +7,21 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.8.2] - 2026-12-28
+
+### Added
+
+- `claimSingleInstance()` in `/main`: makes the process the only one on its data folder. A program that writes in
+  `userData` before `startApp` calls it first and returns when it answers `false`.
+
+### Fixed
+
+- Two launches at the same moment could both be the only instance, because Electron gave its lock to both (macOS, 18 of
+  45 pairs), and opened the same data file. Now the operating system's lock on a file in the data folder says whose it
+  is. It goes with the process, so after a crash the program opens again.
+- A launch while the program is closing opens it once the old process has ended, instead of being lost or staying
+  without a window.
+
 ## [2.8.1] - 2026-12-26
 
 ### Fixed

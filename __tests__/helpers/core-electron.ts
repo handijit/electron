@@ -122,6 +122,8 @@ const app = Object.assign(new EventEmitter(), {
     appendSwitch: vi.fn<(name: string, value?: string) => void>(),
   },
   requestSingleInstanceLock: vi.fn((): boolean => true),
+  releaseSingleInstanceLock: vi.fn(),
+  relaunch: vi.fn(),
   quit: vi.fn(),
   exit: vi.fn(),
   whenReady: vi.fn(async (): Promise<void> => undefined),
