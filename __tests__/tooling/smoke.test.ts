@@ -63,9 +63,10 @@ describe("smoke", () => {
     await smoke(system, {});
     expect(launched[0]?.command).toBe("/p/node_modules/electron/dist/electron");
     expect(launched[0]?.args[0]).toBe("/p");
-    // The guard: no smoke launch reaches the user's key store or data.
+    // The guard: no smoke launch reaches the user's screen, key store or data.
     expect(launched[0]?.args).toEqual(
       expect.arrayContaining([
+        "--handijit-quiet",
         "--use-mock-keychain",
         "--password-store=basic",
         "--handijit-app-data=/tmp/ornek-program-smoke-x",
@@ -124,6 +125,7 @@ describe("smoke", () => {
     });
     expect(launched[0]?.args).toEqual(
       expect.arrayContaining([
+        "--handijit-quiet",
         "--use-mock-keychain",
         "--user-data-dir=/tmp/ornek-program-smoke-x/user-data",
       ])

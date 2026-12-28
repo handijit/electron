@@ -19,6 +19,7 @@ import { isAuthState, isSignInResult } from "./shared/is-auth-state";
 import isUpdateState from "./shared/is-update-state";
 import LOG_LEVELS from "./shared/log-levels.constants";
 import MOCK_KEYCHAIN_SWITCH from "./shared/mock-keychain-switch.constants";
+import QUIET_SWITCH from "./shared/quiet-switch.constants";
 import TEST_DATA_SWITCH from "./shared/test-data-switch.constants";
 import {
   THEME_ATTRIBUTE,
@@ -99,6 +100,7 @@ export {
   isUpdateState,
   LOG_LEVELS,
   MOCK_KEYCHAIN_SWITCH,
+  QUIET_SWITCH,
   TEST_DATA_SWITCH,
   THEME_ATTRIBUTE,
   THEME_PREFERENCES,

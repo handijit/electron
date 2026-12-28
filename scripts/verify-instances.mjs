@@ -53,10 +53,11 @@ const scene = () => {
         ...more,
       };
       delete env.ELECTRON_RUN_AS_NODE;
-      const child = spawn(binary, [resolve("scripts/instance-app"), ...args], {
-        env,
-        stdio: "ignore",
-      });
+      const child = spawn(
+        binary,
+        [resolve("scripts/instance-app"), "--handijit-quiet", ...args],
+        { env, stdio: "ignore" }
+      );
       const one = { pid: child.pid, code: undefined, child };
       running.add(one);
       child.on("exit", (code, signal) => {

@@ -7,6 +7,21 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-28
+
+### Added
+
+- `--handijit-quiet` (`QUIET_SWITCH`): `startApp` opens every window of the process fully transparent and without the
+  focus, lets clicks through, keeps out of the Dock (macOS) and draws on as if in front. For a packaged program, whose
+  fuses close qa's `-r` road. It holds in a production build too and changes nothing else; without it a start is as
+  before.
+- `npm run test:quiet` proves it in the real Electron.
+
+### Changed
+
+- `handijit-desktop smoke` starts the program with it, so the smoke test no longer opens a window over the work of the
+  person at the computer. A program on an earlier version ignores the switch and opens as before.
+
 ## [2.8.3] - 2026-12-28
 
 ### Added

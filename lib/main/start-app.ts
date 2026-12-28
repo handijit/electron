@@ -20,6 +20,7 @@ import registerHandlers from "./ipc-handlers";
 import type { Handlers } from "./ipc-handlers";
 import createLogger from "./logger";
 import type { Logger, LoggerOptions } from "./logger";
+import applyQuietStart from "./quiet-start";
 import registerCoreHandlers from "./register-core-handlers";
 import { openSecureWindow } from "./secure-window";
 import type { SecureWindowOptions } from "./secure-window";
@@ -211,6 +212,8 @@ const startApp = async <C extends Contract, L = never>({
   beforeWindow,
   afterWindow,
 }: StartAppOptions<C, L>): Promise<AppContext<C> | null> => {
+  // Before the first window, whoever opens it.
+  applyQuietStart();
   // Before anything else and before `ready`: Chromium reads its language at start.
   app.commandLine.appendSwitch("lang", locale);
   let context: AppContext<C> | null = null;

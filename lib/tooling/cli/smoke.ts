@@ -1,6 +1,7 @@
 import { basename, dirname, join, relative } from "node:path";
 
 import MOCK_KEYCHAIN_SWITCH from "../../shared/mock-keychain-switch.constants";
+import QUIET_SWITCH from "../../shared/quiet-switch.constants";
 import TEST_DATA_SWITCH from "../../shared/test-data-switch.constants";
 import { readProgram } from "../program";
 import { fail } from "./system";
@@ -107,9 +108,11 @@ const bundleOf = (app: string): string => {
 
 /**
  * What keeps a smoke run off the user's machine: the key store mocked, the data under the
- * temporary folder. Every launch of a program by the smoke test carries all of them.
+ * temporary folder, the windows unseen and without the focus (a program of an earlier version ignores
+ * that switch). Every launch of a program by the smoke test carries all of them.
  */
 const smokeIsolationArgs = (appData: string): readonly string[] => [
+  `--${QUIET_SWITCH}`,
   `--${MOCK_KEYCHAIN_SWITCH}`,
   "--password-store=basic",
   `--${TEST_DATA_SWITCH}=${appData}`,
