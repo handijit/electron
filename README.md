@@ -387,7 +387,10 @@ import { resolveBuildTarget } from "@handijitcom/electron/build";
   `--handijit-app-data=<folder>` (the smoke and e2e tests).
 - `--handijit-quiet` (`QUIET_SWITCH`, 2.9): `startApp` opens every window of the process, also one another package
   creates, fully transparent and without the focus; clicks pass through it, it draws on, and macOS shows no Dock icon. In
-  any build; a window has to be created with `show: false`, or macOS brings the program forward for it. License, data and security stay those of an ordinary start. The smoke test always gives it.
+  any build; a window has to be created with `show: false`, or macOS brings the program forward for it. License, data and security stay those of an ordinary start. An error box of the system goes to stderr. The smoke test always gives it.
+- `/main`'s `endFailedStart(PRODUCT_NAME)` (2.10) ends a start that failed, the entry's last line:
+  `startProgram({ … }).catch(endFailedStart(PRODUCT_NAME))`. The user reads what to do, never the error; the reason is in the
+  main log and on stderr.
 
 The command, from the program's folder:
 

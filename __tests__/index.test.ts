@@ -65,6 +65,7 @@ const EXPECTED_MAIN = [
   "buildContentSecurityPolicy",
   "captureUncaughtErrors",
   "createEmitter",
+  "endFailedStart",
   "createLogger",
   "createSecretStore",
   "createSecureWindow",

@@ -22,6 +22,7 @@ import registerHandlers from "./main/ipc-handlers";
 import type { Handlers, RegisterHandlersOptions } from "./main/ipc-handlers";
 import createLogger from "./main/logger";
 import type { Logger, LoggerOptions } from "./main/logger";
+import endFailedStart from "./main/failed-start";
 import openExternal from "./main/open-external";
 import { listPrinters, printSilently, withWhitePaper } from "./main/print";
 import type {
@@ -95,6 +96,7 @@ export {
   buildContentSecurityPolicy,
   captureUncaughtErrors,
   createEmitter,
+  endFailedStart,
   createLogger,
   createSecretStore,
   createSecureWindow,

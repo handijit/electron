@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import applyQuietStart from "../../lib/main/quiet-start";
 import QUIET_SWITCH from "../../lib/shared/quiet-switch.constants";
 import { fakeElectron, paths, resetElectron } from "../helpers/core-electron";
 
@@ -114,6 +115,8 @@ const start = (isQuiet: boolean) => {
 const names = (window: InstanceType<typeof Window>) =>
   window.calls.map(([name]) => name);
 
+const { showErrorBox } = fakeElectron.dialog;
+
 beforeEach(async () => {
   resetElectron();
   directory = await mkdtemp(join(tmpdir(), "quiet-start-"));
@@ -136,6 +139,7 @@ afterEach(async () => {
   Object.defineProperties(Window.prototype, original);
   Window.getFocusedWindow = getFocusedWindow;
   Object.assign(app, { show, focus });
+  fakeElectron.dialog.showErrorBox = showErrorBox;
   windows.length = 0;
   await rm(directory, { recursive: true, force: true });
 });
@@ -238,5 +242,22 @@ describe("startApp with --handijit-quiet", () => {
     expect(names(window)).toEqual(["show", "focus"]);
     expect(show).toHaveBeenCalledTimes(1);
     expect(focus).toHaveBeenCalledWith({ steal: true });
+  });
+
+  test("writes an error box of the system to the log, whoever opens it", async () => {
+    const write = vi
+      .spyOn(process.stderr, "write")
+      .mockImplementation(() => true);
+    try {
+      fakeElectron.app.commandLine.hasSwitch.mockImplementation(
+        (name) => name === QUIET_SWITCH
+      );
+      applyQuietStart();
+      fakeElectron.dialog.showErrorBox("Notlarım açılamadı", "Yer yok.");
+      expect(showErrorBox).not.toHaveBeenCalled();
+      expect(write).toHaveBeenCalledWith("Notlarım açılamadı: Yer yok.\n");
+    } finally {
+      write.mockRestore();
+    }
   });
 });

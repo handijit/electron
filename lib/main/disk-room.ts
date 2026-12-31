@@ -3,6 +3,15 @@ import { join } from "node:path";
 
 import { app, dialog } from "electron";
 
+/** Whether an error, or what caused it, is a disk without room. */
+const isFullDisk = (error: unknown): boolean =>
+  error instanceof Error &&
+  ((error as NodeJS.ErrnoException).code === "ENOSPC" ||
+    isFullDisk(error.cause));
+
+const fullDiskText = (name: string): string =>
+  `${name} açılamadı, çünkü bilgisayarın diskinde hiç yer yok. Kayıtlarınız olduğu gibi duruyor. Diskte yer açıp programı yeniden açın.`;
+
 /** Whether the data folder's disk takes not even a small file. */
 const isDiskFull = (): boolean => {
   const probe = join(app.getPath("userData"), `.yer-${String(process.pid)}`);
@@ -10,7 +19,7 @@ const isDiskFull = (): boolean => {
     writeFileSync(probe, "yer", { flush: true });
     return false;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "ENOSPC";
+    return isFullDisk(error);
   } finally {
     rmSync(probe, { force: true });
   }
@@ -22,10 +31,7 @@ const isDiskFull = (): boolean => {
  */
 const reportFullDisk = (): void => {
   if (isDiskFull())
-    dialog.showErrorBox(
-      "Diskte yer kalmadı",
-      `${app.getName()} açılamadı, çünkü bilgisayarın diskinde hiç yer yok. Kayıtlarınız olduğu gibi duruyor. Diskte yer açıp programı yeniden açın.`
-    );
+    dialog.showErrorBox("Diskte yer kalmadı", fullDiskText(app.getName()));
 };
 
-export { reportFullDisk };
+export { fullDiskText, isFullDisk, reportFullDisk };

@@ -7,6 +7,19 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-31
+
+### Added
+
+- `endFailedStart(name)` (`/main`), for the end of a program's entry: `startProgram({ … }).catch(endFailedStart(PRODUCT_NAME))`.
+  The user reads in plain words what to do, a full disk is said as such; the error goes to the main log and to stderr;
+  the program ends with 1. It takes the place of the lines every program wrote itself, which showed the error as it was.
+
+### Fixed
+
+- A quiet start (`--handijit-quiet`) that failed opened an error box of the system over the work of the person at the
+  computer. It is written to stderr, whoever asks for the box.
+
 ## [2.9.0] - 2026-12-28
 
 ### Added

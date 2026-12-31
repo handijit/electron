@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, dialog } from "electron";
 
 import QUIET_SWITCH from "../shared/quiet-switch.constants";
 
@@ -6,7 +6,7 @@ import QUIET_SWITCH from "../shared/quiet-switch.constants";
  * Started with `--handijit-quiet`, the program leaves the computer to the person who works on it
  * (ELECTRON_APP section 16). Every window of the process, whoever opens it, comes without the focus and fully
  * transparent, takes neither a key nor a click, and draws on as if it were in front; what the program
- * asks about the focus is answered as if it had it. Nothing else differs: license, data folder
+ * asks about the focus is answered as if it had it. An error box of the system goes to stderr. Nothing else differs: license, data folder
  * and security are those of any start. The same as qa's `quiet.cjs`, which a packaged program's fuses
  * keep out. Call it before `ready`. Answers whether the start is quiet.
  */
@@ -48,6 +48,10 @@ const applyQuietStart = (): boolean => {
     },
   });
   BrowserWindow.getFocusedWindow = focused;
+  // No window of the program's: it would open over the person's work, whoever asks for it.
+  dialog.showErrorBox = (title, text) => {
+    process.stderr.write(`${title}: ${text}\n`);
+  };
 
   // A transparent window behind another one keeps drawing.
   app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
